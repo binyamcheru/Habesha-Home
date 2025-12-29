@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "682492789426",
+    "project_id": "home-rental-96727",
+    "storage_bucket": "home-rental-96727.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:682492789426:android:3d6bfae91bc32b695a3fab",
+        "android_client_info": {
+          "package_name": "com.example.home_rental"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDVP6sCFPb11Spqo6_0ss2bcYzV-ShvVJQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
