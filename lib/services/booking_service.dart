@@ -1,0 +1,103 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../models/booking_model.dart';
+
+class BookingService {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+
+  // Create a new booking
+  Future<String> createBooking({
+    required String listingId,
+    required String listingTitle,
+    required String listingLocation,
+    required String listingImageUrl,
+    required String ownerId,
+    required DateTime checkIn,
+    required DateTime checkOut,
+    required int guests,
+    required double totalPrice,
+  }) async {
+    try {
+      final currentUser = _auth.currentUser;
+      if (currentUser == null) {
+        throw 'User must be logged in to create booking';
+      }
+
+      // Get renter name from Firestore
+      final userDoc = await _firestore.collection('users').doc(currentUser.uid).get();
+      final renterName = userDoc.data()?['displayName'] ?? currentUser.email ?? 'Unknown';
+
+      final booking = Booking(
+        id: '', // Will be set by Firestore
+        listingId: listingId,
+        listingTitle: listingTitle,
+        listingLocation: listingLocation,
+        listingImageUrl: listingImageUrl,
+        renterId: currentUser.uid,
+        renterName: renterName,
+        ownerId: ownerId,
+        checkIn: checkIn,
+        checkOut: checkOut,
+        guests: guests,
+        totalPrice: totalPrice,
+        status: 'Pending',
+        createdAt: DateTime.now(),
+      );
+
+      final docRef = await _firestore.collection('bookings').add(booking.toFirestore());
+      return docRef.id;
+    } catch (e) {
+      throw 'Error creating booking: $e';
+    }
+  }
+
+  // Get bookings for a renter
+  Stream<List<Booking>> getRenterBookings(String renterId) {
+    return _firestore
+        .collection('bookings')
+        .where('renterId', isEqualTo: renterId)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Booking.fromFirestore(doc.data()!, doc.id))
+            .toList());
+  }
+
+  // Get bookings for an owner
+  Stream<List<Booking>> getOwnerBookings(String ownerId) {
+    return _firestore
+        .collection('bookings')
+        .where('ownerId', isEqualTo: ownerId)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Booking.fromFirestore(doc.data()!, doc.id))
+            .toList());
+  }
+
+  // Update booking status (for owner to accept/reject)
+  Future<void> updateBookingStatus(String bookingId, String status) async {
+    try {
+      await _firestore.collection('bookings').doc(bookingId).update({
+        'status': status,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw 'Error updating booking status: $e';
+    }
+  }
+
+  // Cancel booking (for renter)
+  Future<void> cancelBooking(String bookingId) async {
+    try {
+      await _firestore.collection('bookings').doc(bookingId).update({
+        'status': 'Cancelled',
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw 'Error cancelling booking: $e';
+    }
+  }
+}
+
