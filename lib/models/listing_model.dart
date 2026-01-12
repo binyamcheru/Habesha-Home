@@ -7,6 +7,7 @@ class Listing {
   final String location;
   final String type; // e.g., "Apartment", "House", "Studio"
   final String ownerId; // ID of the owner who created this listing
+  final List<String> features;
 
   Listing({
     required this.id,
@@ -17,6 +18,7 @@ class Listing {
     required this.location,
     required this.type,
     required this.ownerId,
+    this.features = const [],
   });
 
   // Create from Firestore document
@@ -30,6 +32,7 @@ class Listing {
       location: data['location'] ?? '',
       type: data['type'] ?? '',
       ownerId: data['ownerId'] ?? '',
+      features: List<String>.from(data['features'] ?? []),
     );
   }
 
@@ -42,6 +45,7 @@ class Listing {
       'imageUrl': imageUrl,
       'location': location,
       'type': type,
+      'features': features,
       // ownerId is added in the service
     };
   }
