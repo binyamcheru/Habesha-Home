@@ -61,137 +61,198 @@ class _BookingScreenState extends State<BookingScreen> {
       return widget.listing.price;
     }
     final days = _checkOutDate!.difference(_checkInDate!).inDays;
-    return widget.listing.price * days;
+    if (days <= 0) return widget.listing.price;
+    // Assuming listing.price is per month, calculate daily rate
+    final dailyRate = widget.listing.price / 30;
+    return dailyRate * days;
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final days = (_checkInDate != null && _checkOutDate != null) 
+        ? _checkOutDate!.difference(_checkInDate!).inDays 
+        : 1;
+    final basePrice = _calculateTotal();
+    const serviceFee = 45.0;
+    final total = basePrice + serviceFee;
+    
     return Scaffold(
-      appBar: AppBar(title: const Text('Confirm Booking')),
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        title: const Text('Confirm Booking', style: TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        elevation: 0,
+        centerTitle: true,
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Property Summary Card
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.network(
-                        widget.listing.imageUrl,
-                        width: 100,
-                        height: 100,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) =>
-                            Container(
-                          width: 100,
-                          height: 100,
-                          color: Colors.grey[200],
-                          child: const Icon(Icons.image),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.listing.title,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Icon(Icons.location_on,
-                                  size: 14, color: Colors.grey[600]),
-                              const SizedBox(width: 4),
-                              Text(
-                                widget.listing.location,
-                                style: TextStyle(
-                                  color: Colors.grey[600],
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            // Booking Details
-            Text(
-              'Booking Details',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            const SizedBox(height: 16),
-            // Check-in Date
-            _DateField(
-              label: 'Check-in',
-              date: _checkInDate,
-              onTap: _selectCheckInDate,
-            ),
-            const SizedBox(height: 16),
-            // Check-out Date
-            _DateField(
-              label: 'Check-out',
-              date: _checkOutDate,
-              onTap: _selectCheckOutDate,
-            ),
-            const SizedBox(height: 16),
-            // Guests
-            Text(
-              'Number of Guests',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
-            ),
-            const SizedBox(height: 8),
+            // Property Summary Premium Card
             Container(
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey[300]!),
-                borderRadius: BorderRadius.circular(8),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 15,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+                border: Border.all(color: Colors.grey[100]!),
               ),
               child: Row(
                 children: [
-                  IconButton(
-                    icon: const Icon(Icons.remove),
-                    onPressed: () {
-                      if (_guests > 1) {
-                        setState(() => _guests--);
-                      }
-                    },
-                  ),
-                  Expanded(
-                    child: Text(
-                      '$_guests guest${_guests > 1 ? 's' : ''}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 16),
+                  Hero(
+                    tag: 'listing_image_${widget.listing.id}',
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Image.network(
+                        widget.listing.imageUrl,
+                        width: 90,
+                        height: 90,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            Container(
+                          width: 90,
+                          height: 90,
+                          color: Colors.grey[100],
+                          child: const Icon(Icons.image, color: Colors.grey),
+                        ),
+                      ),
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.add),
-                    onPressed: () {
-                      setState(() => _guests++);
-                    },
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.listing.title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 17,
+                            color: Colors.black,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Icon(Icons.location_on_rounded, size: 14, color: theme.colorScheme.primary),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                widget.listing.location,
+                                style: TextStyle(
+                                  color: Colors.grey[600],
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '\$${widget.listing.price.toStringAsFixed(0)}/month',
+                          style: TextStyle(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 32),
+            // Booking Details Section
+            Text(
+              'Trip details',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: Colors.grey[900],
+                letterSpacing: -0.3,
+              ),
+            ),
+            const SizedBox(height: 20),
+            // Date Selection UI
+            Row(
+              children: [
+                Expanded(
+                  child: _ModernDateField(
+                    label: 'CHECK-IN',
+                    date: _checkInDate,
+                    onTap: _selectCheckInDate,
+                    icon: Icons.calendar_today_rounded,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _ModernDateField(
+                    label: 'CHECK-OUT',
+                    date: _checkOutDate,
+                    onTap: _selectCheckOutDate,
+                    icon: Icons.event_available_rounded,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            // Guest Selector
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.grey[50],
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.grey[200]!),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Guests',
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                      ),
+                      Text(
+                        'Number of people',
+                        style: TextStyle(color: Colors.grey[500], fontSize: 13),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      _GuestButton(
+                        icon: Icons.remove,
+                        onPressed: _guests > 1 ? () => setState(() => _guests--) : null,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          '$_guests',
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      _GuestButton(
+                        icon: Icons.add,
+                        onPressed: () => setState(() => _guests++),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -199,110 +260,113 @@ class _BookingScreenState extends State<BookingScreen> {
             const SizedBox(height: 32),
             // Price Breakdown
             Text(
-              'Price Breakdown',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            const SizedBox(height: 16),
-            Card(
-              elevation: 1,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    _PriceRow(
-                      label: 'Price per month',
-                      value: '\$${widget.listing.price.toStringAsFixed(0)}',
-                    ),
-                    if (_checkInDate != null && _checkOutDate != null) ...[
-                      const Divider(),
-                      _PriceRow(
-                        label:
-                            'Duration (${_checkOutDate!.difference(_checkInDate!).inDays} days)',
-                        value: '',
-                      ),
-                      const Divider(),
-                      _PriceRow(
-                        label: 'Total',
-                        value: '\$${_calculateTotal().toStringAsFixed(2)}',
-                        isTotal: true,
-                      ),
-                    ] else
-                      _PriceRow(
-                        label: 'Total',
-                        value: '\$${widget.listing.price.toStringAsFixed(0)}',
-                        isTotal: true,
-                      ),
-                  ],
-                ),
+              'Price details',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: Colors.grey[900],
+                letterSpacing: -0.3,
               ),
             ),
-            const SizedBox(height: 32),
-            // Confirm Button
-            _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : PrimaryButton(
-                    label: 'Proceed to Payment',
-                    onPressed: () async {
-                      if (_checkInDate == null || _checkOutDate == null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Please select dates')),
-                        );
-                        return;
-                      }
-
-                      setState(() {
-                        _isLoading = true;
-                      });
-
-                      try {
-                        final totalPrice = _calculateTotal();
-                        
-                        // Create booking in Firestore
-                        final bookingId = await _bookingService.createBooking(
-                          listingId: widget.listing.id,
-                          listingTitle: widget.listing.title,
-                          listingLocation: widget.listing.location,
-                          listingImageUrl: widget.listing.imageUrl,
-                          ownerId: widget.listing.ownerId,
-                          checkIn: _checkInDate!,
-                          checkOut: _checkOutDate!,
-                          guests: _guests,
-                          totalPrice: totalPrice,
-                        );
-
-                        if (mounted) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => PaymentScreen(
-                                bookingId: bookingId,
-                                totalAmount: totalPrice,
-                                listing: widget.listing,
-                              ),
-                            ),
-                          );
-                        }
-                      } catch (e) {
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Error creating booking: $e'),
-                              backgroundColor: Colors.red,
-                            ),
-                          );
-                        }
-                      } finally {
-                        if (mounted) {
-                          setState(() {
-                            _isLoading = false;
-                          });
-                        }
-                      }
-                    },
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.grey[100]!),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.02),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
                   ),
-            const SizedBox(height: 20),
+                ],
+              ),
+              child: Column(
+                children: [
+                  _ModernPriceRow(
+                    label: '\$${(widget.listing.price / 30).toStringAsFixed(2)} x $days days',
+                    value: '\$${basePrice.toStringAsFixed(2)}',
+                  ),
+                  const SizedBox(height: 12),
+                  const _ModernPriceRow(
+                    label: 'Service fee',
+                    value: '\$45.00',
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Divider(),
+                  ),
+                  _ModernPriceRow(
+                    label: 'Total (USD)',
+                    value: '\$${total.toStringAsFixed(2)}',
+                    isTotal: true,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 48),
+            // Proceed to Payment Button
+            PrimaryButton(
+              label: 'Proceed to Payment',
+              isLoading: _isLoading,
+              onPressed: () async {
+                if (_checkInDate == null || _checkOutDate == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Please select check-in and check-out dates'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                  return;
+                }
+
+                setState(() => _isLoading = true);
+
+                try {
+                  final totalPrice = _calculateTotal() + 45;
+                  
+                  final bookingId = await _bookingService.createBooking(
+                    listingId: widget.listing.id,
+                    listingTitle: widget.listing.title,
+                    listingLocation: widget.listing.location,
+                    listingImageUrl: widget.listing.imageUrl,
+                    ownerId: widget.listing.ownerId,
+                    checkIn: _checkInDate!,
+                    checkOut: _checkOutDate!,
+                    guests: _guests,
+                    totalPrice: totalPrice,
+                  );
+
+                  if (mounted) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => PaymentScreen(
+                          bookingId: bookingId,
+                          totalAmount: totalPrice,
+                          listing: widget.listing,
+                        ),
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Error: $e'),
+                        backgroundColor: Colors.red,
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                } finally {
+                  if (mounted) setState(() => _isLoading = false);
+                }
+              },
+            ),
+            const SizedBox(height: 24),
           ],
         ),
       ),
@@ -310,55 +374,58 @@ class _BookingScreenState extends State<BookingScreen> {
   }
 }
 
-class _DateField extends StatelessWidget {
+class _ModernDateField extends StatelessWidget {
   final String label;
   final DateTime? date;
   final VoidCallback onTap;
+  final IconData icon;
 
-  const _DateField({
+  const _ModernDateField({
     required this.label,
     required this.date,
     required this.onTap,
+    required this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey[300]!),
-          borderRadius: BorderRadius.circular(8),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey[200]!),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                      color: Colors.grey[700],
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    date == null
-                        ? 'Select date'
-                        : '${date!.day}/${date!.month}/${date!.year}',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: date == null ? Colors.grey[400] : Colors.black,
-                    ),
-                  ),
-                ],
+            Text(
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 11,
+                color: Colors.grey[500],
+                letterSpacing: 1.2,
               ),
             ),
-            Icon(Icons.calendar_today, color: Colors.grey[600]),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
+                const SizedBox(width: 8),
+                Text(
+                  date == null ? 'Select' : '${date!.day}/${date!.month}/${date!.year}',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: date == null ? Colors.grey[400] : Colors.black,
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -366,12 +433,38 @@ class _DateField extends StatelessWidget {
   }
 }
 
-class _PriceRow extends StatelessWidget {
+class _GuestButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  const _GuestButton({required this.icon, this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.grey[200]!),
+      ),
+      child: IconButton(
+        icon: Icon(icon, size: 18),
+        onPressed: onPressed,
+        color: theme.colorScheme.primary,
+        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+        padding: EdgeInsets.zero,
+      ),
+    );
+  }
+}
+
+class _ModernPriceRow extends StatelessWidget {
   final String label;
   final String value;
   final bool isTotal;
 
-  const _PriceRow({
+  const _ModernPriceRow({
     required this.label,
     required this.value,
     this.isTotal = false,
@@ -385,15 +478,16 @@ class _PriceRow extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            fontSize: isTotal ? 18 : 14,
-            fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
+            fontSize: isTotal ? 18 : 15,
+            fontWeight: isTotal ? FontWeight.w900 : FontWeight.w500,
+            color: isTotal ? Colors.black : Colors.grey[600],
           ),
         ),
         Text(
           value,
           style: TextStyle(
-            fontSize: isTotal ? 18 : 14,
-            fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
+            fontSize: isTotal ? 20 : 15,
+            fontWeight: isTotal ? FontWeight.w900 : FontWeight.bold,
             color: isTotal ? Theme.of(context).colorScheme.primary : Colors.black,
           ),
         ),
