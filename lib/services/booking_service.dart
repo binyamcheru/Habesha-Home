@@ -99,5 +99,17 @@ class BookingService {
       throw 'Error cancelling booking: $e';
     }
   }
-}
 
+  // Get single booking by ID
+  Future<Booking?> getBookingById(String bookingId) async {
+    try {
+      final doc = await _firestore.collection('bookings').doc(bookingId).get();
+      if (doc.exists && doc.data() != null) {
+        return Booking.fromFirestore(doc.data()!, doc.id);
+      }
+      return null;
+    } catch (e) {
+      throw 'Error getting booking: $e';
+    }
+  }
+}
