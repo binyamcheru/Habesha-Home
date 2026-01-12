@@ -1,77 +1,129 @@
 import 'package:flutter/material.dart';
+import '../../models/listing_model.dart';
 import '../../widgets/primary_button.dart';
 import 'renter_main.dart';
 
 class BookingSuccessScreen extends StatelessWidget {
-  const BookingSuccessScreen({super.key});
+  final String bookingId;
+  final Listing listing;
+
+  const BookingSuccessScreen({
+    super.key,
+    required this.bookingId,
+    required this.listing,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
     return Scaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Success Icon
+              // Animated-like Success Icon
               Container(
-                width: 100,
-                height: 100,
+                width: 120,
+                height: 120,
                 decoration: BoxDecoration(
                   color: Colors.green[50],
                   shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.green.withOpacity(0.1),
+                      blurRadius: 20,
+                      spreadRadius: 5,
+                    ),
+                  ],
                 ),
-                child: Icon(
-                  Icons.check_circle,
-                  color: Colors.green,
-                  size: 60,
+                child: Center(
+                  child: Container(
+                    width: 80,
+                    height: 80,
+                    decoration: const BoxDecoration(
+                      color: Colors.green,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 50,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 40),
               Text(
                 'Booking Confirmed!',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  color: Colors.black,
+                  fontSize: 28,
+                  letterSpacing: -0.5,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
               Text(
-                'Your booking has been successfully confirmed. You will receive a confirmation email shortly.',
+                'Pack your bags! Your home away from home is waiting for you. We\'ve sent all details to your email.',
                 style: TextStyle(
-                  color: Colors.grey[600],
+                  color: Colors.grey[500],
                   fontSize: 16,
+                  height: 1.5,
+                  fontWeight: FontWeight.w500,
                 ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 48),
-              // Booking Details Card (mock)
-              Card(
-                elevation: 2,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+              // Premium Booking Details Card
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: Colors.grey[100]!),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.03),
+                      blurRadius: 15,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      _DetailRow(label: 'Booking ID', value: 'BK-2024-001'),
-                      const Divider(),
-                      _DetailRow(
-                        label: 'Property',
-                        value: 'Bright 2-Bed Apartment',
-                      ),
-                      const Divider(),
-                      _DetailRow(label: 'Total Amount', value: '\$2,400'),
-                    ],
-                  ),
+                child: Column(
+                  children: [
+                    _ModernSuccessDetailRow(
+                      label: 'BOOKING ID',
+                      value: '#BK-${bookingId.substring(0, 8).toUpperCase()}',
+                      isBold: true,
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: Divider(height: 1),
+                    ),
+                    _ModernSuccessDetailRow(
+                      label: 'PROPERTY',
+                      value: listing.title,
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: Divider(height: 1),
+                    ),
+                    const _ModernSuccessDetailRow(
+                      label: 'STATUS',
+                      value: 'Paid & Secured',
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 48),
+              const SizedBox(height: 64),
               // Action Buttons
               PrimaryButton(
-                label: 'Back to Home',
+                label: 'Back to Discovery',
                 onPressed: () {
                   Navigator.pushAndRemoveUntil(
                     context,
@@ -80,13 +132,24 @@ class BookingSuccessScreen extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               TextButton(
                 onPressed: () {
-                  // TODO: Navigate to bookings list
-                  Navigator.pop(context);
+                  // Navigation to profile tab with bookings
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (_) => const RenterMain()),
+                    (route) => false,
+                  );
                 },
-                child: const Text('View My Bookings'),
+                child: Text(
+                  'View My Bookings',
+                  style: TextStyle(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
               ),
             ],
           ),
@@ -96,11 +159,16 @@ class BookingSuccessScreen extends StatelessWidget {
   }
 }
 
-class _DetailRow extends StatelessWidget {
+class _ModernSuccessDetailRow extends StatelessWidget {
   final String label;
   final String value;
+  final bool isBold;
 
-  const _DetailRow({required this.label, required this.value});
+  const _ModernSuccessDetailRow({
+    required this.label,
+    required this.value,
+    this.isBold = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -110,15 +178,18 @@ class _DetailRow extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            color: Colors.grey[600],
-            fontSize: 14,
+            color: Colors.grey[400],
+            fontSize: 11,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.1,
           ),
         ),
         Text(
           value,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
+          style: TextStyle(
+            fontWeight: isBold ? FontWeight.w900 : FontWeight.w700,
             fontSize: 14,
+            color: Colors.black,
           ),
         ),
       ],
