@@ -1,39 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../../widgets/app_logo.dart';
 import '../../services/booking_service.dart';
 import '../../models/booking_model.dart';
+import '../../widgets/primary_button.dart';
 
 class RenterBookingsScreen extends StatelessWidget {
   const RenterBookingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final currentUser = FirebaseAuth.instance.currentUser;
     final bookingService = BookingService();
 
     if (currentUser == null) {
       return Scaffold(
+        backgroundColor: Colors.white,
         appBar: AppBar(
-          leading: Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: AppLogo(),
-          ),
-          title: const Text('My Bookings'),
+          title: const Text('My Bookings', style: TextStyle(fontWeight: FontWeight.bold)),
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.black,
           elevation: 0,
         ),
-        body: const Center(child: Text('Please log in')),
+        body: const Center(child: Text('Please log in to see your bookings')),
       );
     }
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: AppLogo(),
-        ),
-        title: const Text('My Bookings'),
+        title: const Text('My Bookings', style: TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
         elevation: 0,
+        centerTitle: true,
       ),
       body: StreamBuilder<List<Booking>>(
         stream: bookingService.getRenterBookings(currentUser.uid),
@@ -43,23 +43,20 @@ class RenterBookingsScreen extends StatelessWidget {
           }
 
           if (snapshot.hasError) {
-            return Center(
-              child: Text('Error loading bookings: ${snapshot.error}'),
-            );
+            return Center(child: Text('Error: ${snapshot.error}'));
           }
 
           final bookings = snapshot.data ?? [];
 
           if (bookings.isEmpty) {
-            return _EmptyBookingsState();
+            return _ModernEmptyBookings();
           }
 
           return ListView.builder(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
             itemCount: bookings.length,
             itemBuilder: (context, index) {
-              final booking = bookings[index];
-              return _BookingCard(booking: booking);
+              return _ModernBookingCard(booking: bookings[index]);
             },
           );
         },
@@ -68,19 +65,21 @@ class RenterBookingsScreen extends StatelessWidget {
   }
 }
 
-class _BookingCard extends StatelessWidget {
+class _ModernBookingCard extends StatelessWidget {
   final Booking booking;
 
-  const _BookingCard({required this.booking});
+  const _ModernBookingCard({required this.booking});
 
   Color _getStatusColor() {
     switch (booking.status) {
       case 'Confirmed':
-        return const Color(0xFF4CAF50);
+        return Colors.green;
+      case 'Paid':
+        return Colors.teal;
       case 'Pending':
-        return const Color(0xFFFF9800);
+        return Colors.orange;
       case 'Completed':
-        return const Color(0xFF2196F3);
+        return Colors.blue;
       case 'Cancelled':
         return Colors.red;
       default:
@@ -88,126 +87,140 @@ class _BookingCard extends StatelessWidget {
     }
   }
 
-  double _calculateTotal() {
-    return booking.totalPrice;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.grey[200]!, width: 1),
+    final theme = Theme.of(context);
+    final statusColor = _getStatusColor();
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+        border: Border.all(color: Colors.grey[100]!),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Image
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-            child: Stack(
-              children: [
-                Image.network(
-                  booking.listingImageUrl,
-                  width: double.infinity,
-                  height: 200,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    height: 200,
-                    color: Colors.grey[200],
-                    child: const Icon(Icons.image, size: 64),
-                  ),
-                ),
-                // Status Badge
-                Positioned(
-                  top: 12,
-                  right: 12,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: _getStatusColor(),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      booking.status,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Content
+          // Top Section with Image and Info
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  booking.listingTitle,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.network(
+                    booking.listingImageUrl,
+                    width: 70,
+                    height: 70,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      width: 70,
+                      height: 70,
+                      color: Colors.grey[100],
+                      child: const Icon(Icons.apartment_rounded, color: Colors.grey),
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Icon(Icons.location_on, size: 16, color: Colors.grey[600]),
-                    const SizedBox(width: 4),
-                    Text(
-                      booking.listingLocation,
-                      style: TextStyle(color: Colors.grey[600], fontSize: 14),
-                    ),
-                  ],
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: statusColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              booking.status.toUpperCase(),
+                              style: TextStyle(
+                                color: statusColor,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 10,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '\$${booking.totalPrice.toStringAsFixed(0)}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        booking.listingTitle,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          color: Colors.black,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(Icons.location_on_rounded, size: 12, color: Colors.grey[400]),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              booking.listingLocation,
+                              style: TextStyle(
+                                color: Colors.grey[500],
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _DateInfo(
-                        label: 'Check-in',
-                        date: booking.checkIn,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _DateInfo(
-                        label: 'Check-out',
-                        date: booking.checkOut,
-                      ),
-                    ),
-                  ],
+              ],
+            ),
+          ),
+          // Bottom Section with Dates
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.grey[50],
+              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _ModernBookingDate(
+                  label: 'CHECK-IN',
+                  date: booking.checkIn,
                 ),
-                const SizedBox(height: 16),
-                Divider(color: Colors.grey[200]),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Total',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.grey[700],
-                      ),
-                    ),
-                    Text(
-                      '\$${_calculateTotal().toStringAsFixed(2)}',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                  ],
+                Container(
+                  width: 1,
+                  height: 24,
+                  color: Colors.grey[200],
+                ),
+                _ModernBookingDate(
+                  label: 'CHECK-OUT',
+                  date: booking.checkOut,
+                  isEnd: true,
                 ),
               ],
             ),
@@ -218,71 +231,89 @@ class _BookingCard extends StatelessWidget {
   }
 }
 
-class _DateInfo extends StatelessWidget {
+class _ModernBookingDate extends StatelessWidget {
   final String label;
   final DateTime date;
+  final bool isEnd;
 
-  const _DateInfo({required this.label, required this.date});
+  const _ModernBookingDate({
+    required this.label,
+    required this.date,
+    this.isEnd = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.grey[50],
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.grey[600],
-              fontSize: 12,
-            ),
+    return Column(
+      crossAxisAlignment: isEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.grey[400],
+            fontSize: 9,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1,
           ),
-          const SizedBox(height: 4),
-          Text(
-            '${date.day}/${date.month}/${date.year}',
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-            ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '${date.day}/${date.month}/${date.year}',
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: Colors.black,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class _EmptyBookingsState extends StatelessWidget {
+class _ModernEmptyBookings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.calendar_today_outlined,
-            size: 80,
-            color: Colors.grey[300],
+          Container(
+            padding: const EdgeInsets.all(32),
+            decoration: BoxDecoration(
+              color: Colors.grey[50],
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.event_busy_rounded,
+              size: 64,
+              color: Colors.grey[300],
+            ),
           ),
           const SizedBox(height: 24),
-          Text(
-            'No Bookings Yet',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: Colors.grey[600],
-                  fontWeight: FontWeight.w600,
-                ),
+          const Text(
+            'No trips booked yet',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              color: Colors.black,
+              letterSpacing: -0.5,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Text(
-            'Your booked properties will appear here',
+            'Time to dust off your bags and start\nplanning your next adventure.',
             style: TextStyle(
               color: Colors.grey[500],
-              fontSize: 14,
+              fontSize: 15,
+              height: 1.5,
+              fontWeight: FontWeight.w500,
             ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 32),
+          PrimaryButton(
+            label: 'Explore Homes',
+            onPressed: () => Navigator.pop(context),
           ),
         ],
       ),
