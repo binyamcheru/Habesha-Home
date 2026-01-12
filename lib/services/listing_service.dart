@@ -59,6 +59,30 @@ class ListingService {
     }
   }
 
+  // Helper method for AddPropertyScreen
+  Future<String> addListing({
+    required String title,
+    required String location,
+    required double price,
+    required String description,
+    required String imageUrl,
+    required List<String> features,
+    required String ownerId,
+  }) async {
+    final listing = Listing(
+      id: '', // Will be set by Firestore
+      title: title,
+      location: location,
+      price: price,
+      description: description,
+      imageUrl: imageUrl,
+      features: features,
+      type: 'Apartment', // Default or could be passed
+      ownerId: ownerId,
+    );
+    return createListing(listing);
+  }
+
   // Update listing
   Future<void> updateListing(String listingId, Listing listing) async {
     try {
