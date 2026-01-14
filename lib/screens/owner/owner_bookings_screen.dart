@@ -26,13 +26,14 @@ class OwnerBookingsScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF0F4F8),
       appBar: AppBar(
-        title: const Text('Manage Bookings', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        title: const Text('Manage Bookings', 
+          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 24, color: Color(0xFF1A1C1E))),
+        backgroundColor: Colors.transparent,
+        foregroundColor: const Color(0xFF1A1C1E),
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: StreamBuilder<List<Booking>>(
         stream: bookingService.getOwnerBookings(currentUser.uid),
@@ -102,15 +103,15 @@ class _ModernOwnerBookingCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 24),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
+            color: const Color(0xFF1A1C1E).withOpacity(0.06),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
-        border: Border.all(color: Colors.grey[100]!),
+        border: Border.all(color: Colors.white, width: 2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,7 +129,7 @@ class _ModernOwnerBookingCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
                         color: statusColor.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         booking.status.toUpperCase(),
@@ -136,17 +137,42 @@ class _ModernOwnerBookingCard extends StatelessWidget {
                           color: statusColor,
                           fontWeight: FontWeight.w900,
                           fontSize: 10,
-                          letterSpacing: 0.8,
+                          letterSpacing: 1.2,
                         ),
                       ),
                     ),
-                    Text(
-                      '#BK-${booking.id.substring(0, 5).toUpperCase()}',
-                      style: TextStyle(
-                        color: Colors.grey[400],
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          '#BK-${booking.id.substring(0, 5).toUpperCase()}',
+                          style: TextStyle(
+                            color: Colors.grey[400],
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        PopupMenuButton<String>(
+                          icon: Icon(Icons.more_vert_rounded, size: 20, color: Colors.grey[400]),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          onSelected: (v) {
+                            if (v == 'delete') _confirmDelete(context);
+                          },
+                          itemBuilder: (context) => [
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.delete_outline_rounded, color: Colors.red[700], size: 20),
+                                  const SizedBox(width: 12),
+                                  Text('Delete Booking', style: TextStyle(color: Colors.red[700])),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -224,11 +250,12 @@ class _ModernOwnerBookingCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '\$${booking.totalPrice.toStringAsFixed(2)}',
+                      '${booking.totalPrice.toStringAsFixed(0)} ETB',
                       style: TextStyle(
                         color: theme.colorScheme.primary,
-                        fontSize: 20,
+                        fontSize: 22,
                         fontWeight: FontWeight.w900,
+                        letterSpacing: -0.5,
                       ),
                     ),
                   ],
@@ -241,28 +268,62 @@ class _ModernOwnerBookingCard extends StatelessWidget {
                         child: OutlinedButton(
                           onPressed: () => _handleStatusUpdate(context, 'Cancelled'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.red,
-                            side: const BorderSide(color: Colors.red),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            foregroundColor: const Color(0xFF64748B),
+                            side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.8),
+                            padding: const EdgeInsets.symmetric(vertical: 12), // Adjusted for multi-line
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                            backgroundColor: Colors.white,
+                            elevation: 0,
                           ),
-                          child: const Text('Decline', style: TextStyle(fontWeight: FontWeight.w800)),
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'DECLINE\nREQUEST',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 11,
+                                letterSpacing: 1.1,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: ElevatedButton(
                           onPressed: () => _handleStatusUpdate(context, 'Confirmed'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: theme.colorScheme.primary,
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            padding: const EdgeInsets.all(12), // Adjusted for multi-line
+                            elevation: 8,
+                            shadowColor: theme.colorScheme.primary.withOpacity(0.5),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                           ),
-                          child: Text(
-                            booking.status == 'Paid' ? 'Confirm Booking' : 'Accept',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  booking.status == 'Paid' ? 'CONFIRM\nBOOKING' : 'ACCEPT\nREQUEST',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 11,
+                                    letterSpacing: 0.5,
+                                    height: 1.2,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Icon(
+                                  booking.status == 'Paid' ? Icons.check_circle_rounded : Icons.login_rounded,
+                                  size: 20,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -301,6 +362,44 @@ class _ModernOwnerBookingCard extends StatelessWidget {
       }
     }
   }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Booking'),
+        content: const Text('Are you sure you want to delete this booking record?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        await bookingService.deleteBooking(booking.id);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Booking deleted successfully')),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error: $e')),
+          );
+        }
+      }
+    }
+  }
 }
 
 class _ModernOwnerDate extends StatelessWidget {
@@ -319,28 +418,37 @@ class _ModernOwnerDate extends StatelessWidget {
     return Row(
       children: [
         Icon(icon, size: 16, color: Theme.of(context).colorScheme.primary),
-        const SizedBox(width: 10),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: Colors.grey[400],
-                fontSize: 9,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1,
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: Colors.grey[400],
+                    fontSize: 9,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1,
+                  ),
+                ),
               ),
-            ),
-            Text(
-              '${date.day}/${date.month}/${date.year}',
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: Colors.black,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${date.day}/${date.month}/${date.year}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.black,
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

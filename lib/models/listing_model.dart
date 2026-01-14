@@ -8,6 +8,10 @@ class Listing {
   final String type; // e.g., "Apartment", "House", "Studio"
   final String ownerId; // ID of the owner who created this listing
   final List<String> features;
+  final int bedrooms;
+  final int bathrooms;
+  final double size; // Square footage
+  final String status; // "Available", "Rented", "Maintenance"
 
   Listing({
     required this.id,
@@ -19,6 +23,10 @@ class Listing {
     required this.type,
     required this.ownerId,
     this.features = const [],
+    this.bedrooms = 0,
+    this.bathrooms = 0,
+    this.size = 0,
+    this.status = 'Available',
   });
 
   // Create from Firestore document
@@ -33,6 +41,10 @@ class Listing {
       type: data['type'] ?? '',
       ownerId: data['ownerId'] ?? '',
       features: List<String>.from(data['features'] ?? []),
+      bedrooms: data['bedrooms'] ?? 0,
+      bathrooms: data['bathrooms'] ?? 0,
+      size: (data['size'] ?? 0).toDouble(),
+      status: data['status'] ?? 'Available',
     );
   }
 
@@ -46,6 +58,10 @@ class Listing {
       'location': location,
       'type': type,
       'features': features,
+      'bedrooms': bedrooms,
+      'bathrooms': bathrooms,
+      'size': size,
+      'status': status,
       // ownerId is added in the service
     };
   }

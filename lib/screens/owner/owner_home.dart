@@ -1,231 +1,362 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../../models/listing_model.dart';
 import '../../services/listing_service.dart';
 import '../../services/auth_service.dart';
+import '../../services/owner_service.dart';
+
 import 'add_property_screen.dart';
 import 'owner_bookings_screen.dart';
+import 'owner_wallet_screen.dart';
 
-class OwnerHome extends StatelessWidget {
+class OwnerHome extends StatefulWidget {
   const OwnerHome({super.key});
+
+  @override
+  State<OwnerHome> createState() => _OwnerHomeState();
+}
+
+class _OwnerHomeState extends State<OwnerHome> {
+  final _auth = FirebaseAuth.instance;
+
+  late final ListingService _listingService;
+  late final OwnerService _ownerService;
+
+  @override
+  void initState() {
+    super.initState();
+    _listingService = ListingService();
+    _ownerService = OwnerService();
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final _auth = FirebaseAuth.instance;
-    final _listingService = ListingService();
     final currentUser = _auth.currentUser;
 
     if (currentUser == null) {
-      return const Scaffold(body: Center(child: Text('Not logged in')));
+      return const Scaffold(
+        body: Center(child: Text('Not logged in')),
+      );
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF8F9FB),
       body: CustomScrollView(
+        physics: const BouncingScrollPhysics(),
         slivers: [
-          // Gradient Header with Overview
-          SliverAppBar(
-            expandedHeight: 220,
-            floating: false,
-            pinned: true,
-            backgroundColor: theme.colorScheme.primary,
-            foregroundColor: Colors.white,
-            elevation: 0,
-            flexibleSpace: FlexibleSpaceBar(
-              background: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      theme.colorScheme.primary,
-                      theme.colorScheme.primary.withRed(150),
-                    ],
-                  ),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Welcome Home,',
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.8),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      currentUser.email?.split('@')[0].toUpperCase() ?? 'OWNER',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        const _ModernOwnerStat(
-                          label: 'TOTAL REVENUE',
-                          value: '\$14,250',
-                          icon: Icons.payments_rounded,
-                        ),
-                        const SizedBox(width: 24),
-                        const _ModernOwnerStat(
-                          label: 'ACTIVE BOOKINGS',
-                          value: '12',
-                          icon: Icons.calendar_month_rounded,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.logout),
-                tooltip: 'Logout',
-                onPressed: () async {
-                  try {
-                    final authService = AuthService();
-                    await authService.signOut();
-                  } catch (e) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error signing out: $e')),
-                    );
-                  }
-                },
-              ),
-            ],
-          ),
-          
-          // Quick Actions Section
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Quick Actions',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.grey[900],
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _ActionCard(
-                          label: 'Add New\nProperty',
-                          icon: Icons.add_business_rounded,
-                          color: Colors.blue,
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (_) => const AddPropertyScreen()),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _ActionCard(
-                          label: 'Manage\nBookings',
-                          icon: Icons.receipt_long_rounded,
-                          color: Colors.orange,
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (_) => const OwnerBookingsScreen()),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 32),
-                  Text(
-                    'My Properties',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.grey[900],
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          
-          // Properties List
-          StreamBuilder<List<Listing>>(
-            stream: _listingService.getListingsByOwner(currentUser.uid),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const SliverToBoxAdapter(
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-
-              final listings = snapshot.data ?? [];
-
-              if (listings.isEmpty) {
-                return SliverToBoxAdapter(
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(48),
-                      child: Column(
-                        children: [
-                          Icon(Icons.home_work_rounded, size: 64, color: Colors.grey[200]),
-                          const SizedBox(height: 16),
-                          Text(
-                            'No properties added yet',
-                            style: TextStyle(color: Colors.grey[400], fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }
-
-              return SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final listing = listings[index];
-                      return _ModernPropertyCard(listing: listing);
-                    },
-                    childCount: listings.length,
-                  ),
-                ),
-              );
-            },
-          ),
+          _buildHeader(theme, currentUser),
+          _buildQuickActions(context),
+          _buildPropertySection(currentUser.uid),
           const SliverToBoxAdapter(child: SizedBox(height: 32)),
         ],
       ),
     );
   }
+
+  // ================= HEADER =================
+
+  SliverAppBar _buildHeader(ThemeData theme, User user) {
+    return SliverAppBar(
+      expandedHeight: 300,
+      pinned: true,
+      elevation: 0,
+      backgroundColor: theme.colorScheme.primary,
+      foregroundColor: Colors.white,
+      flexibleSpace: FlexibleSpaceBar(
+        background: Container(
+          padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [
+                theme.colorScheme.primary,
+                const Color(0xFF1E1E1E),
+              ],
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              const CircleAvatar(
+                radius: 22,
+                backgroundColor: Colors.white24,
+                child: Icon(Icons.person_rounded, color: Colors.white),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Welcome back,',
+                style: TextStyle(
+                  color: Colors.white.withOpacity(0.7),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                user.email?.split('@')[0].toUpperCase() ?? 'OWNER',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -1,
+                ),
+              ),
+              const SizedBox(height: 20),
+              _buildOwnerStats(),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.logout_rounded),
+          onPressed: () async {
+            await AuthService().signOut();
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOwnerStats() {
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: _ownerService.getOwnerData(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Padding(
+            padding: EdgeInsets.all(12),
+            child: LinearProgressIndicator(color: Colors.white),
+          );
+        }
+
+        final data = snapshot.data?.data();
+        final balance = (data?['balance'] ?? 0.0).toDouble();
+        final totalEarned = (data?['totalEarned'] ?? 0.0).toDouble();
+
+        return Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.08),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.white24),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _OwnerStat(
+                  label: 'TOTAL EARNED',
+                  value: '${totalEarned.toStringAsFixed(0)} ETB',
+                  icon: Icons.insights_rounded,
+                ),
+              ),
+              Container(
+                width: 1,
+                height: 28,
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                color: Colors.white24,
+              ),
+              Expanded(
+                child: _OwnerStat(
+                  label: 'BALANCE',
+                  value: '${balance.toStringAsFixed(0)} ETB',
+                  icon: Icons.account_balance_wallet_rounded,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // ================= QUICK ACTIONS =================
+
+  SliverToBoxAdapter _buildQuickActions(BuildContext context) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _sectionTitle('Quick Actions'),
+            const SizedBox(height: 16),
+            IntrinsicHeight(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _ActionCard(
+                      label: 'Add New\nListing',
+                      icon: Icons.add_home_work_rounded,
+                      color: Colors.blue[800]!,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const AddPropertyScreen()),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ActionCard(
+                      label: 'Manage\nBookings',
+                      icon: Icons.receipt_long_rounded,
+                      color: Colors.orange[800]!,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const OwnerBookingsScreen()),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ActionCard(
+                      label: 'Payout\nWallet',
+                      icon: Icons.account_balance_wallet_rounded,
+                      color: Colors.teal[800]!,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const OwnerWalletScreen()),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 32),
+            _sectionTitle('My Properties'),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ================= PROPERTY LIST =================
+
+  Widget _buildPropertySection(String ownerId) {
+    return StreamBuilder<List<Listing>>(
+      stream: _listingService.getListingsByOwner(ownerId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          );
+        }
+
+        final listings = snapshot.data ?? [];
+
+        if (listings.isEmpty) {
+          return const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(48),
+              child: Center(
+                child: Text(
+                  'No properties yet',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              ),
+            ),
+          );
+        }
+
+        return SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          sliver: SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) {
+                final listing = listings[index];
+                return _AnimatedPropertyCard(
+                  listing: listing,
+                  onEdit: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => AddPropertyScreen(listing: listing),
+                      ),
+                    );
+                  },
+                  onDelete: () => _confirmDelete(listing),
+                );
+              },
+              childCount: listings.length,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _confirmDelete(Listing listing) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Property'),
+        content: Text('Are you sure you want to delete "${listing.title}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        await _listingService.deleteListing(listing.id);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Property deleted successfully')),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error: $e')),
+          );
+        }
+      }
+    }
+  }
+
+  // ================= UTIL =================
+
+  Widget _sectionTitle(String text) {
+    return Text(
+      text,
+      style: const TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w900,
+        letterSpacing: -0.4,
+      ),
+    );
+  }
 }
 
-class _ModernOwnerStat extends StatelessWidget {
+// ================= COMPONENTS =================
+
+class _OwnerStat extends StatelessWidget {
   final String label;
   final String value;
   final IconData icon;
 
-  const _ModernOwnerStat({
+  const _OwnerStat({
     required this.label,
     required this.value,
     required this.icon,
@@ -242,20 +373,22 @@ class _ModernOwnerStat extends StatelessWidget {
             color: Colors.white.withOpacity(0.6),
             fontSize: 10,
             fontWeight: FontWeight.w900,
-            letterSpacing: 1.1,
+            letterSpacing: 1,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         Row(
           children: [
             Icon(icon, color: Colors.white, size: 16),
             const SizedBox(width: 6),
-            Text(
-              value,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
+            Flexible(
+              child: Text(
+                value,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
           ],
@@ -280,78 +413,125 @@ class _ActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 120,
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: color.withOpacity(0.2)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: Colors.white, size: 20),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 115),
+      child: Material(
+        color: color.withOpacity(0.06),
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: Colors.white, size: 22),
+                ),
+                const Spacer(),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12.5,
+                      height: 1.1,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            Text(
-              label,
-              style: TextStyle(
-                color: color.withOpacity(0.8),
-                fontWeight: FontWeight.w900,
-                fontSize: 14,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _ModernPropertyCard extends StatelessWidget {
+class _AnimatedPropertyCard extends StatelessWidget {
   final Listing listing;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
-  const _ModernPropertyCard({required this.listing});
+  const _AnimatedPropertyCard({
+    required this.listing,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      duration: const Duration(milliseconds: 450),
+      tween: Tween(begin: 0, end: 1),
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 20 * (1 - value)),
+            child: child,
+          ),
+        );
+      },
+      child: _PropertyCard(
+        listing: listing,
+        onEdit: onEdit,
+        onDelete: onDelete,
+      ),
+    );
+  }
+}
+
+class _PropertyCard extends StatelessWidget {
+  final Listing listing;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  const _PropertyCard({
+    required this.listing,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 20),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.grey[100]!),
+        borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            blurRadius: 18,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
       child: Row(
         children: [
           ClipRRect(
-            borderRadius: const BorderRadius.horizontal(left: Radius.circular(24)),
+            borderRadius: BorderRadius.circular(20),
             child: Image.network(
               listing.imageUrl,
-              width: 100,
-              height: 100,
+              width: 90,
+              height: 90,
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Container(
-                color: Colors.grey[50], 
-                width: 100, 
-                height: 100,
-                child: const Icon(Icons.home_work_rounded, color: Colors.grey),
+                width: 90,
+                height: 90,
+                color: Colors.grey[100],
+                child: const Icon(Icons.home_rounded),
               ),
             ),
           ),
@@ -362,29 +542,68 @@ class _ModernPropertyCard extends StatelessWidget {
               children: [
                 Text(
                   listing.title,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                     fontWeight: FontWeight.w900,
+                     fontSize: 16,
+                  ),
                 ),
+                const SizedBox(height: 4),
+                // Location text
                 Text(
                   listing.location,
-                  style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.grey,
+                    fontSize: 12,
+                  ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  '\$${listing.price.toStringAsFixed(0)}/mo',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 16,
+                const SizedBox(height: 12),
+                // Price label with overflow protection
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${listing.price.toStringAsFixed(0)} ETB / month',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          IconButton(
-            onPressed: () {}, // Edit logic
-            icon: Icon(Icons.edit_note_rounded, color: Colors.grey[400]),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert_rounded),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            onSelected: (value) {
+              if (value == 'edit') onEdit();
+              if (value == 'delete') onDelete();
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'edit',
+                child: Row(
+                  children: [
+                    Icon(Icons.edit_rounded, size: 20),
+                    SizedBox(width: 12),
+                    Text('Edit'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_outline_rounded, size: 20, color: Colors.red[700]),
+                    const SizedBox(width: 12),
+                    Text('Delete', style: TextStyle(color: Colors.red[700])),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),

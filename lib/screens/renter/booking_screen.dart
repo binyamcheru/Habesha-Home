@@ -74,7 +74,7 @@ class _BookingScreenState extends State<BookingScreen> {
         ? _checkOutDate!.difference(_checkInDate!).inDays 
         : 1;
     final basePrice = _calculateTotal();
-    const serviceFee = 45.0;
+    const serviceFee = 500.0;
     final total = basePrice + serviceFee;
     
     return Scaffold(
@@ -163,7 +163,7 @@ class _BookingScreenState extends State<BookingScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          '\$${widget.listing.price.toStringAsFixed(0)}/month',
+                          '${widget.listing.price.toStringAsFixed(0)} ETB/month',
                           style: TextStyle(
                             color: theme.colorScheme.primary,
                             fontWeight: FontWeight.bold,
@@ -286,21 +286,21 @@ class _BookingScreenState extends State<BookingScreen> {
               child: Column(
                 children: [
                   _ModernPriceRow(
-                    label: '\$${(widget.listing.price / 30).toStringAsFixed(2)} x $days days',
-                    value: '\$${basePrice.toStringAsFixed(2)}',
+                    label: '${(widget.listing.price / 30).toStringAsFixed(2)} ETB x $days days',
+                    value: '${basePrice.toStringAsFixed(2)} ETB',
                   ),
                   const SizedBox(height: 12),
                   const _ModernPriceRow(
                     label: 'Service fee',
-                    value: '\$45.00',
+                    value: '500.00 ETB',
                   ),
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
                     child: Divider(),
                   ),
                   _ModernPriceRow(
-                    label: 'Total (USD)',
-                    value: '\$${total.toStringAsFixed(2)}',
+                    label: 'Total (ETB)',
+                    value: '${total.toStringAsFixed(2)} ETB',
                     isTotal: true,
                   ),
                 ],
@@ -325,7 +325,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 setState(() => _isLoading = true);
 
                 try {
-                  final totalPrice = _calculateTotal() + 45;
+                  final totalPrice = _calculateTotal() + 500;
                   
                   final bookingId = await _bookingService.createBooking(
                     listingId: widget.listing.id,
