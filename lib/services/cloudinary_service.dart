@@ -69,7 +69,7 @@ class CloudinaryService {
   // 5. Optionally set Folder: "home_rental/properties"
   // 6. Set "Access mode" to "Public"
   // 7. Save and copy the preset name here
-  if (_uploadPreset.isNotEmpty && _uploadPreset != 'YOUR_UPLOAD_PRESET') {
+  if (_uploadPreset.isNotEmpty) {
     request.fields['upload_preset'] = _uploadPreset;
     // Remove api_key and timestamp for unsigned uploads (not needed)
     request.fields.remove('api_key');

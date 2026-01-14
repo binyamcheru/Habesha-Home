@@ -68,6 +68,10 @@ class ListingService {
     required String imageUrl,
     required List<String> features,
     required String ownerId,
+    required int bedrooms,
+    required int bathrooms,
+    required String type,
+    required double size,
   }) async {
     final listing = Listing(
       id: '', // Will be set by Firestore
@@ -77,8 +81,12 @@ class ListingService {
       description: description,
       imageUrl: imageUrl,
       features: features,
-      type: 'Apartment', // Default or could be passed
+      type: type,
       ownerId: ownerId,
+      bedrooms: bedrooms,
+      bathrooms: bathrooms,
+      size: size,
+      status: 'Available',
     );
     return createListing(listing);
   }

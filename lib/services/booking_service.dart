@@ -79,10 +79,42 @@ class BookingService {
   // Update booking status (for owner to accept/reject)
   Future<void> updateBookingStatus(String bookingId, String status) async {
     try {
-      await _firestore.collection('bookings').doc(bookingId).update({
-        'status': status,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+      final bookingDoc = await _firestore.collection('bookings').doc(bookingId).get();
+      if (!bookingDoc.exists) throw 'Booking not found';
+      
+      final bookingData = bookingDoc.data()!;
+      final oldStatus = bookingData['status'];
+
+      // If status is changing TO 'Paid' from something else
+      if (status == 'Paid' && oldStatus != 'Paid') {
+        final totalPrice = (bookingData['totalPrice'] ?? 0).toDouble();
+        final ownerId = bookingData['ownerId'];
+        
+        // Calculate owner share (e.g., 90% share, 10% commission)
+        final ownerShare = totalPrice * 0.9;
+
+        final batch = _firestore.batch();
+        
+        // 1. Update booking status
+        batch.update(_firestore.collection('bookings').doc(bookingId), {
+          'status': status,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+
+        // 2. Increment owner balance in their user document
+        batch.update(_firestore.collection('users').doc(ownerId), {
+          'balance': FieldValue.increment(ownerShare),
+          'totalEarned': FieldValue.increment(ownerShare),
+        });
+
+        await batch.commit();
+      } else {
+        // Normal status update
+        await _firestore.collection('bookings').doc(bookingId).update({
+          'status': status,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
     } catch (e) {
       throw 'Error updating booking status: $e';
     }
@@ -110,6 +142,15 @@ class BookingService {
       return null;
     } catch (e) {
       throw 'Error getting booking: $e';
+    }
+  }
+
+  // Delete booking (for owner)
+  Future<void> deleteBooking(String bookingId) async {
+    try {
+      await _firestore.collection('bookings').doc(bookingId).delete();
+    } catch (e) {
+      throw 'Error deleting booking: $e';
     }
   }
 }
