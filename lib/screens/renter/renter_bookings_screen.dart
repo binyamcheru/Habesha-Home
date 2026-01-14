@@ -27,13 +27,14 @@ class RenterBookingsScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF0F4F8),
       appBar: AppBar(
-        title: const Text('My Bookings', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        title: const Text('My Bookings', 
+          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 24, color: Color(0xFF1A1C1E))),
+        backgroundColor: Colors.transparent,
+        foregroundColor: const Color(0xFF1A1C1E),
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: StreamBuilder<List<Booking>>(
         stream: bookingService.getRenterBookings(currentUser.uid),
@@ -96,15 +97,15 @@ class _ModernBookingCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 24),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
+            color: const Color(0xFF1A1C1E).withOpacity(0.06),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
-        border: Border.all(color: Colors.grey[100]!),
+        border: Border.all(color: Colors.white, width: 2),
       ),
       child: Column(
         children: [
@@ -140,7 +141,7 @@ class _ModernBookingCard extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
                               color: statusColor.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
                               booking.status.toUpperCase(),
@@ -148,12 +149,12 @@ class _ModernBookingCard extends StatelessWidget {
                                 color: statusColor,
                                 fontWeight: FontWeight.w900,
                                 fontSize: 10,
-                                letterSpacing: 0.8,
+                                letterSpacing: 1.2,
                               ),
                             ),
                           ),
                           Text(
-                            '\$${booking.totalPrice.toStringAsFixed(0)}',
+                            '${booking.totalPrice.toStringAsFixed(0)} ETB',
                             style: TextStyle(
                               fontWeight: FontWeight.w900,
                               fontSize: 16,
@@ -273,6 +274,7 @@ class _ModernBookingDate extends StatelessWidget {
 class _ModernEmptyBookings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -280,22 +282,29 @@ class _ModernEmptyBookings extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(32),
             decoration: BoxDecoration(
-              color: Colors.grey[50],
+              color: Colors.white,
               shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
             ),
             child: Icon(
               Icons.event_busy_rounded,
               size: 64,
-              color: Colors.grey[300],
+              color: theme.colorScheme.primary.withOpacity(0.3),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 32),
           const Text(
             'No trips booked yet',
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,
-              color: Colors.black,
+              color: Color(0xFF1A1C1E),
               letterSpacing: -0.5,
             ),
           ),
@@ -303,17 +312,23 @@ class _ModernEmptyBookings extends StatelessWidget {
           Text(
             'Time to dust off your bags and start\nplanning your next adventure.',
             style: TextStyle(
-              color: Colors.grey[500],
-              fontSize: 15,
+              color: Colors.grey[600],
+              fontSize: 16,
               height: 1.5,
-              fontWeight: FontWeight.w500,
             ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 32),
-          PrimaryButton(
-            label: 'Explore Homes',
+          ElevatedButton(
             onPressed: () => Navigator.pop(context),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: theme.colorScheme.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              elevation: 0,
+            ),
+            child: const Text('Explore Homes', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../services/listing_service.dart';
 import '../../models/listing_model.dart';
+import '../../services/favorite_service.dart';
 import 'property_detail_screen.dart';
 import '../../widgets/listing_card.dart';
 import '../../widgets/filter_chip_widget.dart';
-import '../../widgets/app_logo.dart';
 
 class RenterHome extends StatefulWidget {
   const RenterHome({super.key});
@@ -43,11 +43,11 @@ class _RenterHomeState extends State<RenterHome> {
     return listings.where((listing) {
       // Price filter
       final matchesPrice = _selectedPriceFilter == 'All' ||
-          (_selectedPriceFilter == 'Low' && listing.price < 1000) ||
+          (_selectedPriceFilter == 'Low' && listing.price < 10000) ||
           (_selectedPriceFilter == 'Medium' &&
-              listing.price >= 1000 &&
-              listing.price < 2000) ||
-          (_selectedPriceFilter == 'High' && listing.price >= 2000);
+              listing.price >= 10000 &&
+              listing.price < 50000) ||
+          (_selectedPriceFilter == 'High' && listing.price >= 50000);
       
       // Type filter
       final matchesType =
@@ -74,7 +74,7 @@ class _RenterHomeState extends State<RenterHome> {
     final theme = Theme.of(context);
     
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: const Color(0xFFF0F4F8),
       body: StreamBuilder<List<Listing>>(
         stream: _listingService.getAllListings(),
         builder: (context, snapshot) {
@@ -87,13 +87,14 @@ class _RenterHomeState extends State<RenterHome> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.error_outline, size: 64, color: Colors.grey[400]),
+                  Icon(Icons.error_outline_rounded, size: 64, color: Colors.grey[300]),
                   const SizedBox(height: 16),
-                  Text(
-                    'Error loading listings',
+                  const Text(
+                    'Something went wrong',
                     style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 16,
+                      color: Color(0xFF1A1C1E),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -101,7 +102,7 @@ class _RenterHomeState extends State<RenterHome> {
                     '${snapshot.error}',
                     style: TextStyle(
                       color: Colors.grey[500],
-                      fontSize: 12,
+                      fontSize: 13,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -111,89 +112,64 @@ class _RenterHomeState extends State<RenterHome> {
           }
 
           final allListings = snapshot.data ?? [];
-          
-          // Update cached listings for filter calculations
           _allListings = allListings;
-          
           final filteredListings = _filterListings(allListings);
-          
-          // Featured listings: first 3 listings (or all if less than 3)
-          final featuredListings = allListings.take(3).toList();
+          final featuredListings = allListings.take(4).toList();
 
           return CustomScrollView(
+            physics: const BouncingScrollPhysics(),
             slivers: [
-              // Modern App Bar with Gradient
               SliverAppBar(
-                expandedHeight: 180,
-                floating: false,
+                expandedHeight: 140,
+                floating: true,
                 pinned: true,
                 elevation: 0,
-                backgroundColor: theme.colorScheme.primary,
+                backgroundColor: const Color(0xFFF0F4F8),
+                surfaceTintColor: Colors.transparent,
                 flexibleSpace: FlexibleSpaceBar(
-                  background: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          theme.colorScheme.primary,
-                          theme.colorScheme.primary.withOpacity(0.85),
+                  background: Container(color: const Color(0xFFF0F4F8)),
+                  titlePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  title: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Find Your',
+                            style: TextStyle(
+                              color: Color(0xFF64748B),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            'Dream Home',
+                            style: TextStyle(
+                              color: Color(0xFF1A1C1E),
+                              fontSize: 24,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
                         ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
                       ),
-                    ),
-                    child: SafeArea(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.2),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: const Icon(
-                                    Icons.home_rounded,
-                                    color: Colors.white,
-                                    size: 28,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Explore Homes',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 26,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: -0.5,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Find your perfect place',
-                                        style: TextStyle(
-                                          color: Colors.white.withOpacity(0.9),
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w400,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.04),
+                              blurRadius: 10,
                             ),
                           ],
                         ),
+                        child: Icon(Icons.notifications_outlined, color: theme.colorScheme.primary),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),
@@ -254,185 +230,149 @@ class _RenterHomeState extends State<RenterHome> {
                       ),
                     ),
 
-                    // Modern Filters Section
-                    Container(
-                      margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.04),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
+                    // Categories Horizontal Scroll
+                    if (_uniqueTypes.isNotEmpty) ...[
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(20, 16, 20, 12),
+                        child: Text(
+                          'Categories',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
                           ),
-                        ],
+                        ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Filter Header
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
+                      SizedBox(
+                        height: 90,
+                        child: ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: _uniqueTypes.length,
+                          itemBuilder: (context, index) {
+                            final type = _uniqueTypes[index];
+                            final isSelected = _selectedTypeFilter == type;
+                            return GestureDetector(
+                              onTap: () => setState(() => _selectedTypeFilter = type),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                width: 85,
+                                margin: const EdgeInsets.symmetric(horizontal: 4),
                                 decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      theme.colorScheme.primary.withOpacity(0.15),
-                                      theme.colorScheme.primary.withOpacity(0.08),
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Icon(
-                                  Icons.tune_rounded,
-                                  color: theme.colorScheme.primary,
-                                  size: 18,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                'Filters',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.grey[900],
-                                  letterSpacing: -0.3,
-                                ),
-                              ),
-                              const Spacer(),
-                              if (_selectedPriceFilter != 'All' || 
-                                  _selectedTypeFilter != 'All' || 
-                                  _selectedLocationFilter != 'All')
-                                TextButton(
-                                  onPressed: () {
-                                    setState(() {
-                                      _selectedPriceFilter = 'All';
-                                      _selectedTypeFilter = 'All';
-                                      _selectedLocationFilter = 'All';
-                                    });
-                                  },
-                                  child: Text(
-                                    'Clear All',
-                                    style: TextStyle(
-                                      color: theme.colorScheme.primary,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
+                                  color: isSelected ? theme.colorScheme.primary : Colors.white,
+                                  borderRadius: BorderRadius.circular(20),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: isSelected 
+                                          ? theme.colorScheme.primary.withOpacity(0.2)
+                                          : Colors.black.withOpacity(0.03),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          
-                          // Price Range Filter
-                          _FilterSection(
-                            label: 'Price Range',
-                            icon: Icons.payments_outlined,
-                            theme: theme,
-                            child: Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                FilterChipWidget(
-                                  label: 'All',
-                                  isSelected: _selectedPriceFilter == 'All',
-                                  onTap: () => setState(() => _selectedPriceFilter = 'All'),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      _getCategoryIcon(type),
+                                      color: isSelected ? Colors.white : Colors.grey[600],
+                                      size: 24,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      type,
+                                      style: TextStyle(
+                                        color: isSelected ? Colors.white : Colors.grey[800],
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                FilterChipWidget(
-                                  label: 'Low (<\$1k)',
-                                  isSelected: _selectedPriceFilter == 'Low',
-                                  onTap: () => setState(() => _selectedPriceFilter = 'Low'),
-                                ),
-                                FilterChipWidget(
-                                  label: 'Medium (\$1k-\$2k)',
-                                  isSelected: _selectedPriceFilter == 'Medium',
-                                  onTap: () => setState(() => _selectedPriceFilter = 'Medium'),
-                                ),
-                                FilterChipWidget(
-                                  label: 'High (>\$2k)',
-                                  isSelected: _selectedPriceFilter == 'High',
-                                  onTap: () => setState(() => _selectedPriceFilter = 'High'),
-                                ),
-                              ],
-                            ),
-                          ),
-                          
-                          const SizedBox(height: 20),
-                          
-                          // Property Type Filter
-                          if (_uniqueTypes.isNotEmpty)
-                            _FilterSection(
-                              label: 'Property Type',
-                              icon: Icons.home_outlined,
-                              theme: theme,
-                              child: Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: _uniqueTypes.map((type) => FilterChipWidget(
-                                  label: type,
-                                  isSelected: _selectedTypeFilter == type,
-                                  onTap: () => setState(() => _selectedTypeFilter = type),
-                                )).toList(),
                               ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+
+                    // Compact Filters (Price & Location)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _ModernSmallDropdown(
+                              label: 'Price',
+                              value: _selectedPriceFilter,
+                              items: const ['All', 'Low', 'Medium', 'High'],
+                              onChanged: (v) => setState(() => _selectedPriceFilter = v!),
+                              theme: theme,
                             ),
-                          
-                          if (_uniqueTypes.isNotEmpty)
-                            const SizedBox(height: 20),
-                          
-                          // Location Filter
-                          if (_uniqueLocations.isNotEmpty)
-                            _FilterSection(
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _ModernSmallDropdown(
                               label: 'Location',
-                              icon: Icons.location_on_outlined,
+                              value: _selectedLocationFilter,
+                              items: _uniqueLocations,
+                              onChanged: (v) => setState(() => _selectedLocationFilter = v!),
                               theme: theme,
-                              child: Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: _uniqueLocations.map((location) => FilterChipWidget(
-                                  label: location,
-                                  isSelected: _selectedLocationFilter == location,
-                                  onTap: () => setState(() => _selectedLocationFilter = location),
-                                )).toList(),
-                              ),
                             ),
+                          ),
                         ],
                       ),
                     ),
+                    const SizedBox(height: 24),
 
                     // Featured Homes (Horizontal Scroll)
                     if (featuredListings.isNotEmpty) ...[ 
                       Padding(
-                        padding: const EdgeInsets.only(left: 20, top: 8, bottom: 12),
+                        padding: const EdgeInsets.only(left: 20, top: 8, bottom: 12, right: 20),
                         child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    theme.colorScheme.primary.withOpacity(0.15),
-                                    theme.colorScheme.primary.withOpacity(0.08),
-                                  ],
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        theme.colorScheme.primary.withOpacity(0.15),
+                                        theme.colorScheme.primary.withOpacity(0.08),
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    Icons.star_rounded,
+                                    color: theme.colorScheme.primary,
+                                    size: 20,
+                                  ),
                                 ),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                Icons.star_rounded,
-                                color: theme.colorScheme.primary,
-                                size: 20,
-                              ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  'Featured Homes',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 22,
+                                    letterSpacing: -0.5,
+                                    color: Colors.grey[900],
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 12),
-                            Text(
-                              'Featured Homes',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 22,
-                                letterSpacing: -0.5,
-                                color: Colors.grey[900],
+                            TextButton(
+                              onPressed: () {},
+                              child: Text(
+                                'See All',
+                                style: TextStyle(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
@@ -440,7 +380,7 @@ class _RenterHomeState extends State<RenterHome> {
                       ),
                       const SizedBox(height: 8),
                       SizedBox(
-                        height: 320,
+                        height: 380,
                         child: ListView.builder(
                           scrollDirection: Axis.horizontal,
                           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -604,6 +544,74 @@ class _RenterHomeState extends State<RenterHome> {
           );
         },
       ),
+    );
+  }
+}
+
+  IconData _getCategoryIcon(String type) {
+    type = type.toLowerCase();
+    if (type.contains('apartment')) return Icons.apartment_rounded;
+    if (type.contains('house')) return Icons.home_rounded;
+    if (type.contains('studio')) return Icons.bungalow_rounded;
+    if (type.contains('villa')) return Icons.vaping_rooms_rounded; // Or any suitable icon
+    if (type.contains('condo')) return Icons.domain_rounded;
+    return Icons.category_rounded;
+  }
+
+class _ModernSmallDropdown extends StatelessWidget {
+  final String label;
+  final String value;
+  final List<String> items;
+  final Function(String?) onChanged;
+  final ThemeData theme;
+
+  const _ModernSmallDropdown({
+    required this.label,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+    required this.theme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w900,
+            color: Colors.grey[500],
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.grey[200]!),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: value,
+              isExpanded: true,
+              icon: Icon(Icons.expand_more_rounded, size: 20, color: theme.colorScheme.primary),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.grey[900]),
+              onChanged: onChanged,
+              items: items.map((String value) {
+                return DropdownMenuItem<String>(
+                  value: value,
+                  child: Text(value),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
