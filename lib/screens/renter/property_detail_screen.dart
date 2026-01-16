@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:timeago/timeago.dart' as timeago;
 import '../../models/listing_model.dart';
+import '../../models/review_model.dart';
 import '../../services/favorite_service.dart';
+import '../../services/chat_service.dart';
+import '../../services/review_service.dart';
 import '../../widgets/primary_button.dart';
+import '../common/chat_detail_screen.dart';
 import 'booking_screen.dart';
 
 class PropertyDetailScreen extends StatelessWidget {
@@ -59,35 +65,39 @@ class PropertyDetailScreen extends StatelessWidget {
                   ),
                 ],
                 flexibleSpace: FlexibleSpaceBar(
-                  background: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.network(
-                        listing.imageUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Container(
-                          color: const Color(0xFFF1F5F9),
-                          child: const Center(
-                            child: Icon(Icons.broken_image_rounded, size: 64, color: Color(0xFFCBD5E1)),
+                  background: Hero(
+                    tag: 'listing_image_${listing.id}',
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.network(
+                          listing.imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Container(
+                            color: const Color(0xFFF1F5F9),
+                            child: const Center(
+                              child: Icon(Icons.broken_image_rounded, size: 64, color: Color(0xFFCBD5E1)),
+                            ),
                           ),
                         ),
-                      ),
-                      // Gradient Overlay for better depth
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.black.withOpacity(0.3),
-                              Colors.transparent,
-                              Colors.black.withOpacity(0.6),
-                            ],
-                            stops: const [0.0, 0.4, 1.0],
+                        // Cinematic Gradient Overlay
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.black.withOpacity(0.4),
+                                Colors.transparent,
+                                Colors.transparent,
+                                Colors.black.withOpacity(0.7),
+                              ],
+                              stops: const [0.0, 0.2, 0.7, 1.0],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -129,16 +139,17 @@ class PropertyDetailScreen extends StatelessWidget {
                                 const Icon(Icons.star_rounded, color: Colors.orange, size: 20),
                                 const SizedBox(width: 4),
                                 Text(
-                                  '4.8',
+                                  listing.rating > 0 ? listing.rating.toStringAsFixed(1) : 'New',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     color: Colors.grey[900],
                                   ),
                                 ),
-                                Text(
-                                  ' (24 reviews)',
-                                  style: TextStyle(color: Colors.grey[500], fontSize: 13),
-                                ),
+                                if (listing.reviewCount > 0)
+                                  Text(
+                                    ' (${listing.reviewCount} reviews)',
+                                    style: TextStyle(color: Colors.grey[500], fontSize: 13),
+                                  ),
                               ],
                             ),
                           ],
@@ -180,19 +191,19 @@ class PropertyDetailScreen extends StatelessWidget {
                             _SpecCard(
                               icon: Icons.king_bed_rounded,
                               value: '${listing.bedrooms}',
-                              label: 'Beds',
+                              label: 'Bedrooms',
                               theme: theme,
                             ),
                             _SpecCard(
                               icon: Icons.bathtub_rounded,
                               value: '${listing.bathrooms}',
-                              label: 'Baths',
+                              label: 'Bathrooms',
                               theme: theme,
                             ),
                             _SpecCard(
                               icon: Icons.space_dashboard_rounded,
                               value: '${listing.size.toStringAsFixed(0)}',
-                              label: 'Sqft',
+                              label: 'Square Ft',
                               theme: theme,
                             ),
                           ],
@@ -249,6 +260,84 @@ class PropertyDetailScreen extends StatelessWidget {
                             }).toList(),
                           ),
                         ],
+                        const SizedBox(height: 32),
+                        // Reviews Section
+                        Text(
+                          'Reviews',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.grey[900],
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        StreamBuilder<List<Review>>(
+                          stream: ReviewService().getReviews(listing.id),
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState == ConnectionState.waiting) {
+                              return const Center(child: CircularProgressIndicator());
+                            }
+                            final reviews = snapshot.data ?? [];
+                            if (reviews.isEmpty) {
+                              return Text(
+                                'No reviews yet. Be the first to stay!',
+                                style: TextStyle(color: Colors.grey[500], fontStyle: FontStyle.italic),
+                              );
+                            }
+                            // Limit to 3 for preview, or showing all? Let's show all for now as list is small
+                            return ListView.separated(
+                              padding: EdgeInsets.zero,
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: reviews.length,
+                              separatorBuilder: (_, __) => const SizedBox(height: 16),
+                              itemBuilder: (context, index) {
+                                final review = reviews[index];
+                                return Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey[50],
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            review.renterName,
+                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                          ),
+                                          Text(
+                                            timeago.format(review.timestamp),
+                                            style: TextStyle(color: Colors.grey[400], fontSize: 11),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Row(
+                                        children: List.generate(5, (i) {
+                                          return Icon(
+                                            Icons.star_rounded,
+                                            size: 14,
+                                            color: i < review.rating ? Colors.amber : Colors.grey[300],
+                                          );
+                                        }),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        review.comment,
+                                        style: TextStyle(color: Colors.grey[700], fontSize: 14, height: 1.4),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        ),
                       ],
                     ),
                   ),
@@ -291,44 +380,60 @@ class PropertyDetailScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text(
-                              '${listing.price.toStringAsFixed(0)}',
-                              style: TextStyle(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w900,
-                                color: theme.colorScheme.primary,
-                                letterSpacing: -0.5,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                '${listing.price.toStringAsFixed(0)}',
+                                style: TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w900,
+                                  color: theme.colorScheme.primary,
+                                  letterSpacing: -0.5,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'ETB',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w900,
-                                color: theme.colorScheme.primary,
+                              const SizedBox(width: 4),
+                              Text(
+                                'ETB',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w900,
+                                  color: theme.colorScheme.primary,
+                                ),
                               ),
-                            ),
-                            Text(
-                              '/mo',
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: Colors.grey[500],
-                                fontWeight: FontWeight.w600,
+                              Text(
+                                '/mo',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey[500],
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 20),
+                  // Chat Button
+                  Container(
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: IconButton(
+                      icon: Icon(Icons.chat_bubble_outline_rounded, color: theme.colorScheme.primary),
+                      onPressed: () => _contactHost(context),
+                      tooltip: 'Contact Host',
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   SizedBox(
-                    width: 160,
+                    width: 140,
                     child: ElevatedButton(
                       onPressed: () {
                         Navigator.push(
@@ -348,7 +453,7 @@ class PropertyDetailScreen extends StatelessWidget {
                       ),
                       child: const Text(
                         'BOOK NOW',
-                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 1),
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 1),
                       ),
                     ),
                   ),
@@ -359,6 +464,51 @@ class PropertyDetailScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  void _contactHost(BuildContext context) async {
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please log in to contact the host')),
+      );
+      return;
+    }
+
+    if (currentUser.uid == listing.ownerId) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You cannot chat with yourself')),
+      );
+      return;
+    }
+
+    try {
+      final chatId = await ChatService().startChat(
+        ownerId: listing.ownerId,
+        listingId: listing.id,
+        listingTitle: listing.title,
+        listingImage: listing.imageUrl,
+      );
+
+      if (context.mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ChatDetailScreen(
+              chatId: chatId,
+              otherUserName: 'Host', // Ideally fetch owner name
+              listingTitle: listing.title,
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error starting chat: $e')),
+        );
+      }
+    }
   }
 }
 
@@ -392,39 +542,48 @@ class _SpecCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: (MediaQuery.of(context).size.width - 72) / 3,
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      width: (MediaQuery.of(context).size.width - 76) / 3,
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.grey[100]!),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: const Color(0xFF0F172A).withOpacity(0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
       child: Column(
         children: [
-          Icon(icon, color: theme.colorScheme.primary, size: 24),
-          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withOpacity(0.08),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: theme.colorScheme.primary, size: 24),
+          ),
+          const SizedBox(height: 12),
           Text(
             value,
-            style: TextStyle(
-              fontSize: 16,
+            style: const TextStyle(
+              fontSize: 18,
               fontWeight: FontWeight.w900,
-              color: Colors.grey[900],
+              color: Color(0xFF0F172A),
+              letterSpacing: -0.5,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             label,
-            style: TextStyle(
+            textAlign: TextAlign.center,
+            style: const TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: Colors.grey[500],
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF64748B),
               letterSpacing: 0.2,
             ),
           ),

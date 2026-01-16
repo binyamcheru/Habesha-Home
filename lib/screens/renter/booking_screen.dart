@@ -78,11 +78,11 @@ class _BookingScreenState extends State<BookingScreen> {
     final total = basePrice + serviceFee;
     
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF0F4F8),
       appBar: AppBar(
-        title: const Text('Confirm Booking', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        title: const Text('Confirm Booking', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: const Color(0xFF1A1C1E),
         elevation: 0,
         centerTitle: true,
       ),
@@ -475,14 +475,18 @@ class _ModernPriceRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: isTotal ? 18 : 15,
-            fontWeight: isTotal ? FontWeight.w900 : FontWeight.w500,
-            color: isTotal ? Colors.black : Colors.grey[600],
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: isTotal ? 18 : 15,
+              fontWeight: isTotal ? FontWeight.w900 : FontWeight.w500,
+              color: isTotal ? Colors.black : Colors.grey[600],
+            ),
+            overflow: TextOverflow.ellipsis,
           ),
         ),
+        const SizedBox(width: 8),
         Text(
           value,
           style: TextStyle(
