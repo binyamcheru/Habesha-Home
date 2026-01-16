@@ -10,6 +10,8 @@ import '../../services/owner_service.dart';
 import 'add_property_screen.dart';
 import 'owner_bookings_screen.dart';
 import 'owner_wallet_screen.dart';
+import '../../services/notification_service.dart';
+import '../common/notifications_screen.dart';
 
 class OwnerHome extends StatefulWidget {
   const OwnerHome({super.key});
@@ -112,6 +114,39 @@ class _OwnerHomeState extends State<OwnerHome> {
         ),
       ),
       actions: [
+        StreamBuilder<int>(
+          stream: NotificationService().getUnreadCount(user.uid),
+          builder: (context, snapshot) {
+            final unreadCount = snapshot.data ?? 0;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.notifications_outlined),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+                    );
+                  },
+                ),
+                if (unreadCount > 0)
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: const BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
         IconButton(
           icon: const Icon(Icons.logout_rounded),
           onPressed: () async {

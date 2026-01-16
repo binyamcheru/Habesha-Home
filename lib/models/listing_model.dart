@@ -12,6 +12,8 @@ class Listing {
   final int bathrooms;
   final double size; // Square footage
   final String status; // "Available", "Rented", "Maintenance"
+  final double rating;
+  final int reviewCount;
 
   Listing({
     required this.id,
@@ -27,6 +29,8 @@ class Listing {
     this.bathrooms = 0,
     this.size = 0,
     this.status = 'Available',
+    this.rating = 0.0,
+    this.reviewCount = 0,
   });
 
   // Create from Firestore document
@@ -45,6 +49,8 @@ class Listing {
       bathrooms: data['bathrooms'] ?? 0,
       size: (data['size'] ?? 0).toDouble(),
       status: data['status'] ?? 'Available',
+      rating: (data['rating'] ?? 0).toDouble(),
+      reviewCount: data['reviewCount'] ?? 0,
     );
   }
 
@@ -62,6 +68,8 @@ class Listing {
       'bathrooms': bathrooms,
       'size': size,
       'status': status,
+      'rating': rating,
+      'reviewCount': reviewCount,
       // ownerId is added in the service
     };
   }

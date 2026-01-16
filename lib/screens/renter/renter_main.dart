@@ -3,6 +3,7 @@ import 'renter_home.dart';
 import 'renter_bookings_screen.dart';
 import 'renter_profile_screen.dart';
 import 'favorites_screen.dart';
+import '../common/chat_list_screen.dart';
 
 class RenterMain extends StatefulWidget {
   const RenterMain({super.key});
@@ -17,6 +18,7 @@ class _RenterMainState extends State<RenterMain> {
   final List<Widget> _screens = [
     const RenterHome(),
     const FavoritesScreen(),
+    const ChatListScreen(), // New
     const RenterBookingsScreen(),
     const RenterProfileScreen(),
   ];
@@ -61,6 +63,11 @@ class _RenterMainState extends State<RenterMain> {
               icon: Icon(Icons.favorite_outline_rounded),
               activeIcon: Icon(Icons.favorite_rounded),
               label: 'Saved',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.chat_bubble_outline_rounded),
+              activeIcon: Icon(Icons.chat_bubble_rounded),
+              label: 'Messages',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.confirmation_number_outlined),

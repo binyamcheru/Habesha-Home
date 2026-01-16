@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../services/booking_service.dart';
+import '../../services/listing_service.dart';
 import '../../models/booking_model.dart';
+import '../../models/listing_model.dart';
 import '../../widgets/primary_button.dart';
+import 'payment_screen.dart';
+import 'write_review_screen.dart';
 
 class RenterBookingsScreen extends StatelessWidget {
   const RenterBookingsScreen({super.key});
@@ -92,6 +96,7 @@ class _ModernBookingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final statusColor = _getStatusColor();
+    final canPay = booking.status == 'Pending' || booking.status == 'Confirmed';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 24),
@@ -199,6 +204,67 @@ class _ModernBookingCard extends StatelessWidget {
               ],
             ),
           ),
+          // Action Bar (Pay Now)
+          if (canPay) ...[
+            Container(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: PrimaryButton(
+                label: 'Complete Payment',
+                onPressed: () {
+                  // Reconstruct basic Listing object for PaymentScreen
+                  // Note: In a real app, we might need to fetch the full listing again
+                  // but for payment, we just need basic info which we have or can pass.
+                  // However, PaymentScreen expects a full Listing object.
+                  // We'll create a partial one or fetch it. Fetching is safer.
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => _PaymentLoader(booking: booking),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+          if (booking.status == 'Completed') ...[
+            Container(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: OutlinedButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => WriteReviewScreen(
+                        listingId: booking.listingId,
+                        listingTitle: booking.listingTitle,
+                        listingImage: booking.listingImageUrl,
+                      ),
+                    ),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: theme.colorScheme.primary,
+                  side: BorderSide(color: theme.colorScheme.primary),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.star_rate_rounded, size: 20),
+                    SizedBox(width: 8),
+                    Text('Write a Review', style: TextStyle(fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+            ),
+          ],
           // Bottom Section with Dates
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -228,6 +294,45 @@ class _ModernBookingCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PaymentLoader extends StatelessWidget {
+  final Booking booking;
+  const _PaymentLoader({required this.booking});
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Listing?>(
+      future: ListingService().getListingById(booking.listingId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError || snapshot.data == null) {
+           return Scaffold(
+            appBar: AppBar(),
+            body: const Center(child: Text('Error loading listing details')),
+          );
+        }
+        
+        final listing = snapshot.data!;
+        // Calculate subtotal from total (assuming 500 fee included)
+        // This is a bit hacky, ideally we store breakdown. 
+        // We'll pass total - 500 as "amount" so it recalculates correctly in PaymentScreen
+        // Or better, update PaymentScreen to take total directly?
+        // Let's just pass the calculated base amount.
+        final baseAmount = booking.totalPrice - 500;
+        
+        return PaymentScreen(
+          bookingId: booking.id,
+          totalAmount: baseAmount, 
+          listing: listing,
+        );
+      },
     );
   }
 }

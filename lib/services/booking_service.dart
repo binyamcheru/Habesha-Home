@@ -1,10 +1,33 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/booking_model.dart';
+import 'notification_service.dart';
 
 class BookingService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
+
+  // Check if dates are available
+  Future<bool> checkAvailability(String listingId, DateTime checkIn, DateTime checkOut) async {
+    final querySnapshot = await _firestore
+        .collection('bookings')
+        .where('listingId', isEqualTo: listingId)
+        .where('status', whereIn: ['Pending', 'Confirmed', 'Paid']) // Exclude Cancelled/Rejected
+        .get();
+
+    for (var doc in querySnapshot.docs) {
+      final data = doc.data();
+      final existingCheckIn = (data['checkIn'] as Timestamp).toDate();
+      final existingCheckOut = (data['checkOut'] as Timestamp).toDate();
+
+      // Check for overlap
+      // New CheckIn is before Existing CheckOut AND New CheckOut is after Existing CheckIn
+      if (checkIn.isBefore(existingCheckOut) && checkOut.isAfter(existingCheckIn)) {
+        return false; // Not available
+      }
+    }
+    return true; // Available
+  }
 
   // Create a new booking
   Future<String> createBooking({
@@ -22,6 +45,12 @@ class BookingService {
       final currentUser = _auth.currentUser;
       if (currentUser == null) {
         throw 'User must be logged in to create booking';
+      }
+
+      // 1. Check Availability
+      final isAvailable = await checkAvailability(listingId, checkIn, checkOut);
+      if (!isAvailable) {
+        throw 'Dates are already booked. Please select different dates.';
       }
 
       // Get renter name from Firestore
@@ -46,8 +75,20 @@ class BookingService {
       );
 
       final docRef = await _firestore.collection('bookings').add(booking.toFirestore());
+
+      // Notify Owner
+      await NotificationService().createNotification(
+        userId: ownerId,
+        title: 'New Booking Request',
+        body: '$renterName has requested to book $listingTitle',
+        type: 'booking',
+        data: {'bookingId': docRef.id, 'listingId': listingId},
+      );
+
       return docRef.id;
     } catch (e) {
+      // Re-throw if it's our specific error, otherwise wrap
+      if (e.toString().contains('Dates are already booked')) rethrow;
       throw 'Error creating booking: $e';
     }
   }
@@ -115,6 +156,18 @@ class BookingService {
           'updatedAt': FieldValue.serverTimestamp(),
         });
       }
+
+      // Notify Renter
+      final renterId = bookingData['renterId'];
+      final listingTitle = bookingData['listingTitle'] ?? 'property';
+      
+      await NotificationService().createNotification(
+        userId: renterId,
+        title: 'Booking $status',
+        body: 'Your booking for $listingTitle has been $status by the host.',
+        type: 'booking',
+        data: {'bookingId': bookingId},
+      );
     } catch (e) {
       throw 'Error updating booking status: $e';
     }

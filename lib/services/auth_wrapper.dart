@@ -3,7 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
 import '../models/user_model.dart';
 import '../screens/auth/login_screen.dart';
-import '../screens/owner/owner_home.dart';
+import '../screens/owner/owner_main.dart';
 import '../screens/renter/renter_main.dart';
 
 class AuthWrapper extends StatelessWidget {
@@ -42,7 +42,7 @@ class AuthWrapper extends StatelessWidget {
               if (appUser != null) {
                 // Navigate based on role
                 return appUser.role == 'Owner'
-                    ? const OwnerHome()
+                    ? const OwnerMain()
                     : const RenterMain();
               }
 
@@ -58,4 +58,3 @@ class AuthWrapper extends StatelessWidget {
     );
   }
 }
-

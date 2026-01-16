@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../widgets/primary_button.dart';
 import '../../models/listing_model.dart';
 import '../../services/payment_service.dart';
+import '../../services/booking_service.dart';
 import 'booking_success_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -22,6 +23,7 @@ class PaymentScreen extends StatefulWidget {
 }
 
 class _PaymentScreenState extends State<PaymentScreen> {
+  final _bookingService = BookingService();
   final _paymentService = PaymentService();
   final _auth = FirebaseAuth.instance;
   bool _isProcessing = false;
@@ -40,17 +42,32 @@ class _PaymentScreenState extends State<PaymentScreen> {
       customerEmail: user.email ?? 'customer@example.com',
       customerPhone: '', // Chapa will ask for phone if not provided
       customerName: user.displayName ?? 'Guest User',
-      onSuccess: () {
-        if (mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (_) => BookingSuccessScreen(
-                bookingId: widget.bookingId,
-                listing: widget.listing,
+      onSuccess: () async {
+        try {
+          // Update booking status to 'Paid'
+          await _bookingService.updateBookingStatus(widget.bookingId, 'Paid');
+
+          if (mounted) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => BookingSuccessScreen(
+                  bookingId: widget.bookingId,
+                  listing: widget.listing,
+                ),
               ),
-            ),
-          );
+            );
+          }
+        } catch (e) {
+          if (mounted) {
+            setState(() => _isProcessing = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Payment Successful but failed to update booking: $e'),
+                backgroundColor: Colors.orange,
+              ),
+            );
+          }
         }
       },
       onError: (error) {
