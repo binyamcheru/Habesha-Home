@@ -48,20 +48,22 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
             const SizedBox(height: 24),
             Text(
-              'Home Rental',
+              'Habesha Home',
               style: TextStyle(
                 fontSize: 32,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w900,
                 color: Colors.white,
-                letterSpacing: 1.2,
+                letterSpacing: -0.5,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Find Your Perfect Place',
+              'Discover a Place You\'ll Love',
               style: TextStyle(
                 fontSize: 16,
+                fontWeight: FontWeight.w500,
                 color: Colors.white.withOpacity(0.9),
+                letterSpacing: 0.2,
               ),
             ),
           ],
