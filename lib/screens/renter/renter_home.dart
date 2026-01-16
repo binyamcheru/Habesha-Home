@@ -5,6 +5,9 @@ import '../../services/favorite_service.dart';
 import 'property_detail_screen.dart';
 import '../../widgets/listing_card.dart';
 import '../../widgets/filter_chip_widget.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../../services/notification_service.dart';
+import '../common/notifications_screen.dart';
 
 class RenterHome extends StatefulWidget {
   const RenterHome({super.key});
@@ -120,54 +123,101 @@ class _RenterHomeState extends State<RenterHome> {
             physics: const BouncingScrollPhysics(),
             slivers: [
               SliverAppBar(
-                expandedHeight: 140,
+                toolbarHeight: 90,
                 floating: true,
                 pinned: true,
                 elevation: 0,
                 backgroundColor: const Color(0xFFF0F4F8),
                 surfaceTintColor: Colors.transparent,
-                flexibleSpace: FlexibleSpaceBar(
-                  background: Container(color: const Color(0xFFF0F4F8)),
-                  titlePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                  title: Row(
+                titleSpacing: 20,
+                title: Padding(
+                  padding: const EdgeInsets.only(top: 16, bottom: 10),
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Column(
+                      Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Find Your',
-                            style: TextStyle(
+                            _getGreeting(),
+                            style: const TextStyle(
                               color: Color(0xFF64748B),
                               fontSize: 14,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.5,
                             ),
                           ),
-                          Text(
-                            'Dream Home',
+                          const Text(
+                            'Discover a Place\nYou\'ll Love',
                             style: TextStyle(
-                              color: Color(0xFF1A1C1E),
-                              fontSize: 24,
+                              color: Color(0xFF0F172A),
+                              fontSize: 28,
+                              height: 1.1,
                               fontWeight: FontWeight.w900,
-                              letterSpacing: -0.5,
+                              letterSpacing: -1,
                             ),
                           ),
                         ],
                       ),
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.04),
-                              blurRadius: 10,
+                      StreamBuilder<int>(
+                        stream: NotificationService().getUnreadCount(FirebaseAuth.instance.currentUser?.uid ?? ''),
+                        builder: (context, snapshot) {
+                          final unreadCount = snapshot.data ?? 0;
+                          return GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+                              );
+                            },
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(14),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.04),
+                                        blurRadius: 10,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Icon(Icons.notifications_outlined, color: theme.colorScheme.primary),
+                                ),
+                                if (unreadCount > 0)
+                                  Positioned(
+                                    top: -2,
+                                    right: -2,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                        color: Colors.red,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.white, width: 2),
+                                      ),
+                                      constraints: const BoxConstraints(
+                                        minWidth: 16,
+                                        minHeight: 16,
+                                      ),
+                                      child: Text(
+                                        '$unreadCount',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
-                          ],
-                        ),
-                        child: Icon(Icons.notifications_outlined, color: theme.colorScheme.primary),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -181,31 +231,41 @@ class _RenterHomeState extends State<RenterHome> {
                   children: [
                     // Modern Search Bar
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
                       child: Container(
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(20),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.06),
-                              blurRadius: 16,
-                              offset: const Offset(0, 4),
+                              color: const Color(0xFF0F172A).withOpacity(0.08),
+                              blurRadius: 25,
+                              offset: const Offset(0, 8),
                             ),
                           ],
                         ),
                         child: TextField(
                           controller: _searchController,
+                          style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
                           decoration: InputDecoration(
-                            hintText: 'Search by location, type, or price...',
+                            hintText: 'Where would you like to live?',
                             hintStyle: TextStyle(
                               color: Colors.grey[400],
                               fontSize: 15,
+                              fontWeight: FontWeight.w500,
                             ),
-                            prefixIcon: Icon(
-                              Icons.search_rounded,
-                              color: theme.colorScheme.primary,
-                              size: 24,
+                            prefixIcon: Container(
+                              margin: const EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.primary.withOpacity(0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.search_rounded,
+                                color: theme.colorScheme.primary,
+                                size: 20,
+                              ),
                             ),
                             suffixIcon: _searchController.text.isNotEmpty
                                 ? IconButton(
@@ -230,24 +290,25 @@ class _RenterHomeState extends State<RenterHome> {
                       ),
                     ),
 
-                    // Categories Horizontal Scroll
+                    // Categories Horizontal Scroll (Modern Pills)
                     if (_uniqueTypes.isNotEmpty) ...[
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(20, 16, 20, 12),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                         child: Text(
                           'Categories',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.5,
+                            color: Colors.grey[900],
                           ),
                         ),
                       ),
                       SizedBox(
-                        height: 90,
+                        height: 50,
                         child: ListView.builder(
                           scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
                           itemCount: _uniqueTypes.length,
                           itemBuilder: (context, index) {
                             final type = _uniqueTypes[index];
@@ -256,36 +317,39 @@ class _RenterHomeState extends State<RenterHome> {
                               onTap: () => setState(() => _selectedTypeFilter = type),
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 200),
-                                width: 85,
-                                margin: const EdgeInsets.symmetric(horizontal: 4),
+                                margin: const EdgeInsets.only(right: 12),
+                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
                                 decoration: BoxDecoration(
                                   color: isSelected ? theme.colorScheme.primary : Colors.white,
-                                  borderRadius: BorderRadius.circular(20),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: isSelected 
-                                          ? theme.colorScheme.primary.withOpacity(0.2)
-                                          : Colors.black.withOpacity(0.03),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
+                                  borderRadius: BorderRadius.circular(30),
+                                  border: Border.all(
+                                    color: isSelected ? theme.colorScheme.primary : Colors.grey[200]!,
+                                  ),
+                                  boxShadow: isSelected
+                                      ? [
+                                          BoxShadow(
+                                            color: theme.colorScheme.primary.withOpacity(0.3),
+                                            blurRadius: 8,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ]
+                                      : null,
                                 ),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(
                                       _getCategoryIcon(type),
                                       color: isSelected ? Colors.white : Colors.grey[600],
-                                      size: 24,
+                                      size: 18,
                                     ),
-                                    const SizedBox(height: 8),
+                                    const SizedBox(width: 8),
                                     Text(
                                       type,
                                       style: TextStyle(
-                                        color: isSelected ? Colors.white : Colors.grey[800],
-                                        fontSize: 11,
+                                        color: isSelected ? Colors.white : Colors.grey[700],
                                         fontWeight: FontWeight.w700,
+                                        fontSize: 13,
                                       ),
                                     ),
                                   ],
@@ -305,7 +369,7 @@ class _RenterHomeState extends State<RenterHome> {
                         children: [
                           Expanded(
                             child: _ModernSmallDropdown(
-                              label: 'Price',
+                              label: 'Price Range',
                               value: _selectedPriceFilter,
                               items: const ['All', 'Low', 'Medium', 'High'],
                               onChanged: (v) => setState(() => _selectedPriceFilter = v!),
@@ -325,62 +389,59 @@ class _RenterHomeState extends State<RenterHome> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 32),
 
                     // Featured Homes (Horizontal Scroll)
                     if (featuredListings.isNotEmpty) ...[ 
                       Padding(
-                        padding: const EdgeInsets.only(left: 20, top: 8, bottom: 12, right: 20),
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Row(
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: [
-                                        theme.colorScheme.primary.withOpacity(0.15),
-                                        theme.colorScheme.primary.withOpacity(0.08),
-                                      ],
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Icon(
-                                    Icons.star_rounded,
-                                    color: theme.colorScheme.primary,
-                                    size: 20,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
                                 Text(
                                   'Featured Homes',
                                   style: TextStyle(
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w900,
                                     fontSize: 22,
                                     letterSpacing: -0.5,
                                     color: Colors.grey[900],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.amber.withOpacity(0.15),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Text(
+                                    'HOT',
+                                    style: TextStyle(
+                                      color: Colors.amber,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 10,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                             TextButton(
                               onPressed: () {},
-                              child: Text(
+                              style: TextButton.styleFrom(
+                                foregroundColor: theme.colorScheme.primary,
+                              ),
+                              child: const Text(
                                 'See All',
-                                style: TextStyle(
-                                  color: theme.colorScheme.primary,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                style: TextStyle(fontWeight: FontWeight.w700),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 8),
                       SizedBox(
-                        height: 380,
+                        height: 440,
                         child: ListView.builder(
                           scrollDirection: Axis.horizontal,
                           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -389,7 +450,7 @@ class _RenterHomeState extends State<RenterHome> {
                             final listing = featuredListings[index];
                             return Container(
                               width: 300,
-                              margin: const EdgeInsets.only(right: 16),
+                              margin: const EdgeInsets.only(right: 24, bottom: 20),
                               child: ListingCard(
                                 listing: listing,
                                 onTap: () {
@@ -406,7 +467,7 @@ class _RenterHomeState extends State<RenterHome> {
                           },
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 24),
                     ],
 
                     // All Homes (Vertical List)
@@ -546,9 +607,16 @@ class _RenterHomeState extends State<RenterHome> {
       ),
     );
   }
+
+  String _getGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good Morning ☀️';
+    if (hour < 17) return 'Good Afternoon 🌤️';
+    return 'Good Evening 🌙';
+  }
 }
 
-  IconData _getCategoryIcon(String type) {
+IconData _getCategoryIcon(String type) {
     type = type.toLowerCase();
     if (type.contains('apartment')) return Icons.apartment_rounded;
     if (type.contains('house')) return Icons.home_rounded;
