@@ -62,14 +62,14 @@ class _OwnerHomeState extends State<OwnerHome> {
 
   SliverAppBar _buildHeader(ThemeData theme, User user) {
     return SliverAppBar(
-      expandedHeight: 300,
+      expandedHeight: 340,
       pinned: true,
       elevation: 0,
       backgroundColor: theme.colorScheme.primary,
       foregroundColor: Colors.white,
       flexibleSpace: FlexibleSpaceBar(
         background: Container(
-          padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topRight,
@@ -79,35 +79,38 @@ class _OwnerHomeState extends State<OwnerHome> {
                 const Color(0xFF1E1E1E),
               ],
             ),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               const CircleAvatar(
-                radius: 22,
+                radius: 20,
                 backgroundColor: Colors.white24,
-                child: Icon(Icons.person_rounded, color: Colors.white),
+                child: Icon(Icons.person_rounded, color: Colors.white, size: 20),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Text(
                 'Welcome back,',
                 style: TextStyle(
                   color: Colors.white.withOpacity(0.7),
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              Text(
-                user.email?.split('@')[0].toUpperCase() ?? 'OWNER',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -1,
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  user.email?.split('@')[0].toUpperCase() ?? 'OWNER',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -1,
+                  ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
               _buildOwnerStats(),
             ],
           ),
@@ -173,10 +176,10 @@ class _OwnerHomeState extends State<OwnerHome> {
         final totalEarned = (data?['totalEarned'] ?? 0.0).toDouble();
 
         return Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(0.08),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: Colors.white24),
           ),
           child: Row(
