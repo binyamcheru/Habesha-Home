@@ -1,1 +1,29 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"home-rental-96727","appId":"1:682492789426:android:3d6bfae91bc32b695a3fab","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"home-rental-96727","configurations":{"android":"1:682492789426:android:3d6bfae91bc32b695a3fab","ios":"1:682492789426:ios:3de395d7efb7aa355a3fab","macos":"1:682492789426:ios:3de395d7efb7aa355a3fab","web":"1:682492789426:web:90959c3784959f235a3fab","windows":"1:682492789426:web:d9f3c2692a1833825a3fab"}}}}}}
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "home-rental-96727",
+          "appId": "1:682492789426:android:3d6bfae91bc32b695a3fab",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "home-rental-96727",
+          "configurations": {
+            "android": "1:682492789426:android:3d6bfae91bc32b695a3fab",
+            "ios": "1:682492789426:ios:3de395d7efb7aa355a3fab",
+            "macos": "1:682492789426:ios:3de395d7efb7aa355a3fab",
+            "web": "1:682492789426:web:90959c3784959f235a3fab",
+            "windows": "1:682492789426:web:d9f3c2692a1833825a3fab"
+          }
+        }
+      }
+    }
+  }
+}

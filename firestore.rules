@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // --- EXISTING RULES ---
+
+    // Users
+    match /users/{userId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Listings
+    match /listings/{listingId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Bookings
+    match /bookings/{bookingId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Transactions
+    match /transactions/{txId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Payouts
+    match /payouts/{payoutId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Favorites
+    match /favorites/{userId}/listings/{listingId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Reviews
+    match /reviews/{reviewId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Notifications (Added to fix Issue)
+    match /notifications/{notificationId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // --- CHAT RULES ---
+
+    // Chats Collection
+    match /chats/{chatId} {
+      allow create: if request.auth != null && request.resource.data.participants.hasAny([request.auth.uid]);
+      allow read, update: if request.auth != null && resource.data.participants.hasAny([request.auth.uid]);
+      
+      // Messages Subcollection
+      match /messages/{messageId} {
+        allow read, create: if request.auth != null && 
+          get(/databases/$(database)/documents/chats/$(chatId)).data.participants.hasAny([request.auth.uid]);
+      }
+    }
+  }
+}
