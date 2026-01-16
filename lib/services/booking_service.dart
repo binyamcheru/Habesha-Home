@@ -142,10 +142,22 @@ class BookingService {
           'updatedAt': FieldValue.serverTimestamp(),
         });
 
-        // 2. Increment owner balance in their user document
+        // 2. Increment owner balance and total earned in their user document
         batch.update(_firestore.collection('users').doc(ownerId), {
           'balance': FieldValue.increment(ownerShare),
           'totalEarned': FieldValue.increment(ownerShare),
+        });
+
+        // 3. Create transaction record
+        final txRef = _firestore.collection('transactions').doc();
+        batch.set(txRef, {
+          'id': txRef.id,
+          'ownerId': ownerId,
+          'amount': ownerShare,
+          'type': 'Credit',
+          'description': 'Earnings for ${bookingData['listingTitle'] ?? 'Property'}',
+          'bookingId': bookingId,
+          'createdAt': FieldValue.serverTimestamp(),
         });
 
         await batch.commit();
@@ -199,11 +211,24 @@ class BookingService {
   }
 
   // Delete booking (for owner)
+  // Delete booking (for owner)
   Future<void> deleteBooking(String bookingId) async {
     try {
       await _firestore.collection('bookings').doc(bookingId).delete();
     } catch (e) {
       throw 'Error deleting booking: $e';
     }
+  }
+
+  // Check if user has stayed (Paid or Completed) at this listing
+  Future<bool> hasStayed(String userId, String listingId) async {
+    final snapshot = await _firestore
+        .collection('bookings')
+        .where('renterId', isEqualTo: userId)
+        .where('listingId', isEqualTo: listingId)
+        .where('status', whereIn: ['Paid', 'Completed'])
+        .limit(1)
+        .get();
+    return snapshot.docs.isNotEmpty;
   }
 }

@@ -175,6 +175,7 @@ class _ModernSuccessDetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
@@ -185,12 +186,16 @@ class _ModernSuccessDetailRow extends StatelessWidget {
             letterSpacing: 1.1,
           ),
         ),
-        Text(
-          value,
-          style: TextStyle(
-            fontWeight: isBold ? FontWeight.w900 : FontWeight.w700,
-            fontSize: 14,
-            color: Colors.black,
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontWeight: isBold ? FontWeight.w900 : FontWeight.w700,
+              fontSize: 14,
+              color: Colors.black,
+            ),
           ),
         ),
       ],

@@ -6,9 +6,11 @@ import '../../models/review_model.dart';
 import '../../services/favorite_service.dart';
 import '../../services/chat_service.dart';
 import '../../services/review_service.dart';
+import '../../services/booking_service.dart';
 import '../../widgets/primary_button.dart';
 import '../common/chat_detail_screen.dart';
 import 'booking_screen.dart';
+import 'write_review_screen.dart';
 
 class PropertyDetailScreen extends StatelessWidget {
   final Listing listing;
@@ -262,14 +264,53 @@ class PropertyDetailScreen extends StatelessWidget {
                         ],
                         const SizedBox(height: 32),
                         // Reviews Section
-                        Text(
-                          'Reviews',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.grey[900],
-                            letterSpacing: -0.3,
-                          ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Reviews',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.grey[900],
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            // Write Review Button
+                            if (FirebaseAuth.instance.currentUser != null)
+                              FutureBuilder<List<bool>>(
+                                future: Future.wait([
+                                  BookingService().hasStayed(FirebaseAuth.instance.currentUser!.uid, listing.id),
+                                  ReviewService().hasUserReviewed(FirebaseAuth.instance.currentUser!.uid, listing.id),
+                                ]),
+                                builder: (context, snapshot) {
+                                  if (snapshot.hasData) {
+                                    final hasStayed = snapshot.data![0];
+                                    final hasReviewed = snapshot.data![1];
+                                    
+                                    if (hasStayed && !hasReviewed) {
+                                      return TextButton.icon(
+                                        onPressed: () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) => WriteReviewScreen(
+                                                listingId: listing.id,
+                                                listingTitle: listing.title,
+                                                listingImage: listing.imageUrl,
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                        icon: const Icon(Icons.rate_review_rounded, size: 18),
+                                        label: const Text('Write Review', style: TextStyle(fontWeight: FontWeight.bold)),
+                                      );
+                                    }
+                                  }
+                                  return const SizedBox.shrink();
+                                },
+                              ),
+                          ],
                         ),
                         const SizedBox(height: 16),
                         StreamBuilder<List<Review>>(

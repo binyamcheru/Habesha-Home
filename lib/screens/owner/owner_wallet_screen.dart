@@ -227,14 +227,39 @@ class OwnerWalletScreen extends StatelessWidget {
                     return const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator()));
                   }
 
-                  final transactions = historySnapshot.data?.docs ?? [];
+                  final transactions = (historySnapshot.data?.docs ?? []).toList();
+                  
+                  // Client-side sorting as a fallback for missing Firestore index
+                  transactions.sort((a, b) {
+                    final aTime = (a.data()['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
+                    final bTime = (b.data()['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
+                    return bTime.compareTo(aTime);
+                  });
 
                   if (transactions.isEmpty) {
                     return SliverToBoxAdapter(
                       child: Center(
                         child: Padding(
-                          padding: const EdgeInsets.all(48),
-                          child: Text('No transactions yet.', style: TextStyle(color: Colors.grey[400])),
+                          padding: const EdgeInsets.symmetric(vertical: 80),
+                          child: Column(
+                            children: [
+                              Icon(Icons.receipt_long_outlined, size: 64, color: Colors.grey[200]),
+                              const SizedBox(height: 16),
+                              Text(
+                                'No transactions yet',
+                                style: TextStyle(
+                                  color: Colors.grey[400],
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Earnings and withdrawals will appear here.',
+                                style: TextStyle(color: Colors.grey[300], fontSize: 12),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     );
@@ -249,6 +274,7 @@ class OwnerWalletScreen extends StatelessWidget {
                           final date = (tx['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
                           final type = tx['type'] ?? 'Credit';
                           final isCredit = type == 'Credit';
+                          final amount = (tx['amount'] ?? 0.0).toDouble();
                           
                           return Container(
                             margin: const EdgeInsets.only(bottom: 12),
@@ -292,7 +318,7 @@ class OwnerWalletScreen extends StatelessWidget {
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        DateFormat('MMM dd, yyyy').format(date),
+                                        DateFormat('MMM dd, yyyy • hh:mm a').format(date),
                                         style: TextStyle(color: Colors.grey[400], fontSize: 12, fontWeight: FontWeight.w600),
                                       ),
                                     ],
@@ -302,7 +328,7 @@ class OwnerWalletScreen extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Text(
-                                      '${isCredit ? '+' : '-'} ${tx['amount']}',
+                                      '${isCredit ? '+' : '-'} ${amount.toStringAsFixed(2)}',
                                       style: TextStyle(
                                         color: isCredit ? Colors.green[700] : Colors.red[700],
                                         fontWeight: FontWeight.w900,

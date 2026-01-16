@@ -44,4 +44,15 @@ class ReviewService {
             .map((doc) => Review.fromFirestore(doc.data(), doc.id))
             .toList());
   }
+
+  // Check if a user has already reviewed a listing
+  Future<bool> hasUserReviewed(String userId, String listingId) async {
+    final snapshot = await _firestore
+        .collection('reviews')
+        .where('renterId', isEqualTo: userId)
+        .where('listingId', isEqualTo: listingId)
+        .limit(1)
+        .get();
+    return snapshot.docs.isNotEmpty;
+  }
 }

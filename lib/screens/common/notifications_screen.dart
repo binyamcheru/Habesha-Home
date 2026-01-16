@@ -4,14 +4,28 @@ import 'package:timeago/timeago.dart' as timeago;
 import '../../models/notification_model.dart';
 import '../../services/notification_service.dart';
 
-class NotificationsScreen extends StatelessWidget {
+class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
+
+  @override
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  final service = NotificationService();
+  final user = FirebaseAuth.instance.currentUser;
+
+  @override
+  void initState() {
+    super.initState();
+    if (user != null) {
+      service.markAllAsRead(user!.uid);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final user = FirebaseAuth.instance.currentUser;
-    final service = NotificationService();
 
     if (user == null) {
       return const Scaffold(body: Center(child: Text('Please log in')));
@@ -30,18 +44,21 @@ class NotificationsScreen extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.done_all_rounded),
             tooltip: 'Mark all as read',
-            onPressed: () => service.markAllAsRead(user.uid),
+            onPressed: () => service.markAllAsRead(user!.uid),
           ),
         ],
       ),
       body: StreamBuilder<List<NotificationModel>>(
-        stream: service.getUserNotifications(user.uid),
+        stream: service.getUserNotifications(user!.uid),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
 
           final notifications = snapshot.data ?? [];
+          
+          // Client-side sorting as a fallback for missing Firestore index
+          notifications.sort((a, b) => b.timestamp.compareTo(a.timestamp));
 
           if (notifications.isEmpty) {
             return Center(

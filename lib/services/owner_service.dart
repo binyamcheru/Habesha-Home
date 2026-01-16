@@ -67,6 +67,17 @@ class OwnerService {
         'createdAt': FieldValue.serverTimestamp(),
       });
 
+      // 3. Create transaction record (Debit)
+      final txRef = _firestore.collection('transactions').doc();
+      batch.set(txRef, {
+        'id': txRef.id,
+        'ownerId': user.uid,
+        'amount': amount,
+        'type': 'Debit',
+        'description': 'Withdrawal to ${userDoc.data()?['payoutSettings']?['method'] ?? 'bank'}',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
       await batch.commit();
     } catch (e) {
       throw 'Error requesting withdrawal: $e';
@@ -84,14 +95,12 @@ class OwnerService {
         .snapshots();
   }
 
-  // Get transaction history (Credits and Debits)
   Stream<QuerySnapshot<Map<String, dynamic>>> getTransactionHistory() {
     final user = _auth.currentUser;
     if (user == null) throw 'User not logged in';
     return _firestore
         .collection('transactions')
         .where('ownerId', isEqualTo: user.uid)
-        .orderBy('createdAt', descending: true)
         .snapshots();
   }
 
@@ -106,11 +115,15 @@ class OwnerService {
     try {
       final batch = _firestore.batch();
       
-      // 1. Update owner balance
+      // 1. Update owner balance and total earned if credit
       final userRef = _firestore.collection('users').doc(ownerId);
-      batch.update(userRef, {
+      final updateData = {
         'balance': FieldValue.increment(amount),
-      });
+      };
+      if (type == 'Credit') {
+        updateData['totalEarned'] = FieldValue.increment(amount);
+      }
+      batch.update(userRef, updateData);
 
       // 2. Create transaction record
       final txRef = _firestore.collection('transactions').doc();

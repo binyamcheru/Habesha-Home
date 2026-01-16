@@ -229,7 +229,7 @@ class _ModernBookingCard extends StatelessWidget {
               ),
             ),
           ],
-          if (booking.status == 'Completed') ...[
+          if (booking.status == 'Completed' || booking.status == 'Paid') ...[
             Container(
               decoration: const BoxDecoration(
                 border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),

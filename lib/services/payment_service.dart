@@ -65,39 +65,12 @@ class PaymentService {
 
     try {
       // 4. Update booking status
-      // Note: BookingService.updateBookingStatus handles the balance update!
+      // Note: BookingService.updateBookingStatus handles the balance update and transaction logging!
       await _bookingService.updateBookingStatus(bookingId, 'Paid');
-
-      // 5. Add transaction record for history
-      final ownerEarnings = amount * 0.9;
-      await _addTransactionRecordOnly(
-        ownerId: listing.ownerId,
-        amount: ownerEarnings,
-        description: 'Earnings for ${listing.title}',
-        bookingId: bookingId,
-      );
 
       onSuccess();
     } catch (e) {
       onError('Simulation Error: $e');
     }
-  }
-
-  // Helper to add just the transaction record without incrementing balance again
-  Future<void> _addTransactionRecordOnly({
-    required String ownerId,
-    required double amount,
-    required String description,
-    required String bookingId,
-  }) async {
-    final firestore = FirebaseFirestore.instance;
-    await firestore.collection('transactions').add({
-      'ownerId': ownerId,
-      'amount': amount,
-      'type': 'Credit',
-      'description': description,
-      'bookingId': bookingId,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
   }
 }
